@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tript.Desktop</RootNamespace>
+    <AssemblyName>Tript.Desktop</AssemblyName>
+    <!-- The native (Avalonia) front end that will replace the Photino + React shell. It starts as the
+         player spike: the video player is the riskiest part of the port, so it is proven on its own,
+         on both platforms, before any screen is ported. -->
+    <OutputType>WinExe</OutputType>
+    <UseAppHost>true</UseAppHost>
+    <ApplicationIcon>../Tript.Web/public/tript.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <!-- COM bindings for the Windows video path: mpv renders through D3D11 into textures Avalonia's
+         compositor imports by NT handle. Only used behind OperatingSystem.IsWindows(). -->
+    <PackageReference Include="Vortice.Direct3D11" Version="3.9.0" />
+  </ItemGroup>
+  <!-- libmpv is a native dependency like the OBS runtime: on Windows it is fetched into third_party/
+       (a build cache) and copied beside the binary; on Linux it comes from the system (libmpv2).
+       Without it the project still builds; the player reports the missing library when it starts. -->
+  <PropertyGroup>
+    <!-- In step with LIBMPV_TAG in the Makefile; `make libmpv-fetch` puts the build here. -->
+    <LibMpvTag Condition="'$(LibMpvTag)' == ''">20261210</LibMpvTag>
+    <LibMpvDll>$(MSBuildThisFileDirectory)../../third_party/libmpv-$(LibMpvTag)/libmpv-2.dll</LibMpvDll>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(LibMpvDll)')">
+    <None Include="$(LibMpvDll)" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

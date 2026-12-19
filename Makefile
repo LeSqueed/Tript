@@ -12,6 +12,7 @@
 #   launcher-windows   build the native Windows Tript.exe launcher (requires mingw-w64)
 #   obs-fetch  download the pinned OBS Studio Windows portable zip into third_party/
 #   ffmpeg-fetch  download the pinned, checksum-verified ffmpeg Windows build into third_party/
+#   libmpv-fetch  download the pinned, checksum-verified libmpv Windows build (Tript.Desktop's player)
 #   test       run the .NET test suite + the frontend Vitest suite
 #   run        run the assembled binary; prefers the desktop shell, falls back to the headless host
 #   cut-release  bump the version, commit, tag, and push; triggers .github/workflows/release.yml
@@ -27,6 +28,7 @@
 #   TRAINING=true|false           include the model-training feature set (default false)
 #   OBS_URL=<url>                 override the OBS zip download URL
 #   FFMPEG_TAG / FFMPEG_BUILD / FFMPEG_SHA256   pinned BtbN ffmpeg build bundled on Windows
+#   LIBMPV_TAG / LIBMPV_BUILD / LIBMPV_SHA256   pinned shinchiro libmpv build (keep LibMpvTag in Tript.Desktop.csproj in step)
 #   WIN_LAUNCHER_CC=<compiler>    mingw-w64 C compiler (default x86_64-w64-mingw32-gcc)
 #   WIN_LAUNCHER_WINDRES=<tool>   mingw-w64 resource compiler (default x86_64-w64-mingw32-windres)
 #   VERSION=<x.y.z-suffix>        cut-release: version to bump to (default: auto-increment)
@@ -56,6 +58,12 @@ FFMPEG_TAG ?= autobuild-2026-08-31-13-27
 FFMPEG_BUILD ?= ffmpeg-n9.0.1-11-ge47273f4d9-win64-gpl-shared-9.0
 FFMPEG_SHA256 ?= 00d78694632f17a1de325c639d0acf04a6b3ab8f20ce0a2e5bedd2d5e21e3adb
 FFMPEG_URL ?= https://github.com/BtbN/FFmpeg-Builds/releases/download/$(FFMPEG_TAG)/$(FFMPEG_BUILD).zip
+LIBMPV_TAG ?= 20261210
+LIBMPV_BUILD ?= mpv-dev-x86_64-20261210-git-afd386480c
+LIBMPV_SHA256 ?= 9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
+LIBMPV_URL ?= https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/$(LIBMPV_TAG)/$(LIBMPV_BUILD).7z
+# The archive is 7z. Windows' own tar (bsdtar) reads it; Git Bash's GNU tar, first on PATH there, does not.
+LIBMPV_UNPACK ?= /c/Windows/System32/tar.exe -xf
 
 # ---- derived paths ----
 WEB_SRC := src/Tript.Web
@@ -69,10 +77,12 @@ OBS_DIR := third_party/obs-studio-$(OBS_VERSION)
 OBS_EXTRACTED := third_party/obs-studio-$(OBS_VERSION)-x64
 FFMPEG_ARCHIVE := third_party/$(FFMPEG_BUILD).zip
 FFMPEG_EXTRACTED := third_party/$(FFMPEG_BUILD)
+LIBMPV_ARCHIVE := third_party/$(LIBMPV_BUILD).7z
+LIBMPV_EXTRACTED := third_party/libmpv-$(LIBMPV_TAG)
 WIN_LAUNCHER_CC ?= x86_64-w64-mingw32-gcc
 WIN_LAUNCHER_WINDRES ?= x86_64-w64-mingw32-windres
 
-.PHONY: all dev release linux windows obs-fetch ffmpeg-fetch restore-windows test test-dotnet test-web test-integration test-all
+.PHONY: all dev release linux windows obs-fetch ffmpeg-fetch libmpv-fetch restore-windows test test-dotnet test-web test-integration test-all
 .PHONY: run clean shell publish-shell cut-release
 .PHONY: web frontend publish publish-linux publish-windows publish-shell-win assemble-windows launcher-windows
 .PHONY: linux-package
@@ -271,6 +281,21 @@ $(FFMPEG_EXTRACTED): $(FFMPEG_ARCHIVE)
 	rm -rf $(FFMPEG_EXTRACTED)
 	cd third_party && unzip -q $(notdir $(FFMPEG_ARCHIVE))
 	touch $(FFMPEG_EXTRACTED)
+
+# ---- libmpv download (Tript.Desktop's video player; Linux uses the distribution's libmpv) ----
+libmpv-fetch: $(LIBMPV_ARCHIVE) $(LIBMPV_EXTRACTED)
+
+$(LIBMPV_ARCHIVE):
+	mkdir -p third_party
+	curl -L --fail -o $(LIBMPV_ARCHIVE).part $(LIBMPV_URL)
+	echo "$(LIBMPV_SHA256)  $(LIBMPV_ARCHIVE).part" | sha256sum -c -
+	mv $(LIBMPV_ARCHIVE).part $(LIBMPV_ARCHIVE)
+
+$(LIBMPV_EXTRACTED): $(LIBMPV_ARCHIVE)
+	rm -rf $(LIBMPV_EXTRACTED)
+	mkdir -p $(LIBMPV_EXTRACTED)
+	$(LIBMPV_UNPACK) $(LIBMPV_ARCHIVE) -C $(LIBMPV_EXTRACTED)
+	touch $(LIBMPV_EXTRACTED)
 
 # ---- aliases ----
 dev: publish-linux

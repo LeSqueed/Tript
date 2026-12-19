@@ -11,6 +11,7 @@
     <Project Path="src/Tript.ModelValidator/Tript.ModelValidator.csproj" />
     <Project Path="src/Tript.App/Tript.App.csproj" />
     <Project Path="src/Tript.Shell/Tript.Shell.csproj" />
+    <Project Path="src/Tript.Desktop/Tript.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tript.Recorder.Tests/Tript.Recorder.Tests.csproj" />

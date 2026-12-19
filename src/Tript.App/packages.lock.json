@@ -37,41 +37,41 @@
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.28.0, )",
           "Serilog": "[4.4.0, )",
-          "Tript.Core": "[1.2.4, )",
-          "Tript.Obs": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )",
+          "Tript.Obs": "[1.2.5, )"
         }
       },
       "tript.gamediscovery": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )"
         }
       },
       "tript.media": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )"
         }
       },
       "tript.obs": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )"
         }
       },
       "tript.recorder": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.4, )",
-          "Tript.Detection": "[1.2.4, )",
-          "Tript.Obs": "[1.2.4, )",
-          "Tript.Settings": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )",
+          "Tript.Detection": "[1.2.5, )",
+          "Tript.Obs": "[1.2.5, )",
+          "Tript.Settings": "[1.2.5, )"
         }
       },
       "tript.settings": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.4, )"
+          "Tript.Core": "[1.2.5, )"
         }
       }
     },

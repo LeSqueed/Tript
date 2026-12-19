@@ -1,0 +1,95 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- trash/TrashList.tsx: count and retention, the action bar, and one row per deleted item. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             x:Class="Tript.Desktop.Views.TrashView"
+             x:DataType="vm:TrashViewModel">
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="6" HorizontalAlignment="Right">
+      <TextBlock Classes="muted" HorizontalAlignment="Right" Text="{Binding CountText}" IsVisible="{Binding HasEntries}" />
+      <TextBlock Classes="muted" HorizontalAlignment="Right" Text="{Binding RetentionText}" />
+    </StackPanel>
+
+    <Border Classes="empty-state" IsVisible="{Binding ShowLoading}">
+      <StackPanel>
+        <TextBlock Classes="empty-title" Text="Loading trash" />
+        <TextBlock Classes="empty-text" Text="Tript is checking which recordings and clips are still recoverable." />
+      </StackPanel>
+    </Border>
+    <Border Classes="empty-state" IsVisible="{Binding ShowEmptyFiltered}">
+      <StackPanel>
+        <TextBlock Classes="empty-title" Text="Nothing fits this view" />
+        <TextBlock Classes="empty-text" Text="{Binding EmptyFilteredText}" />
+        <Button Classes="primary empty-action" Content="Clear filters"
+                Command="{Binding ClearFiltersRequestedCommand}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="empty-state" IsVisible="{Binding ShowEmpty}">
+      <StackPanel>
+        <TextBlock Classes="empty-title" Text="Trash is empty" />
+        <TextBlock Classes="empty-text"
+                   Text="Recordings and clips you delete land here first, so you can put them back before the retention window closes." />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Spacing="16" IsVisible="{Binding ShowList}">
+      <Border Classes="panel" Padding="12">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="danger-outline" Content="Empty trash" Command="{Binding EmptyTrashCommand}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock VerticalAlignment="Center" Opacity="0.8" Text="{Binding SelectionCountText}" FontFeatures="+tnum" />
+            <Button Content="{Binding SelectAllLabel}" Command="{Binding ToggleAllCommand}" />
+            <Button Classes="primary" Content="Restore" Command="{Binding RestoreSelectedCommand}"
+                    IsEnabled="{Binding HasSelection}" />
+            <Button Classes="danger-outline" Content="Delete permanently" Command="{Binding DeleteSelectedCommand}"
+                    IsEnabled="{Binding HasSelection}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TrashRowViewModel">
+            <Border Classes="panel" Padding="12">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Selected}"
+                          AutomationProperties.Name="{Binding SelectLabel}" />
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding Label}" />
+                  <ItemsControl ItemsSource="{Binding Chips}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:Chip">
+                        <Border Classes="row-pill" Classes.type="{Binding IsType}">
+                          <TextBlock Text="{Binding Text}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="muted" Text="{Binding Times}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="Restore" Command="{Binding RestoreCommand}" AutomationProperties.Name="{Binding RestoreLabel}" />
+                  <Button Classes="danger-outline" Content="Delete" Command="{Binding DeleteCommand}"
+                          AutomationProperties.Name="{Binding DeleteLabel}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

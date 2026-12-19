@@ -1,0 +1,58 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- ui/toast/Toast.tsx: tone bar, icon, title / message / note, actions, and the dismiss ring. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:toasts="using:Tript.Desktop.Toasts"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.ToastView"
+             x:DataType="toasts:ToastViewModel">
+  <Border Classes="toast" Classes.success="{Binding IsSuccess}"
+          Classes.error="{Binding IsError}"
+          Classes.warning="{Binding IsWarning}"
+          Classes.leaving="{Binding Leaving}">
+    <Panel>
+    <Rectangle Classes="tone-bar" Width="3" HorizontalAlignment="Left" />
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="14,12,12,12">
+      <Viewbox Grid.Column="0" Width="20" Height="20" VerticalAlignment="Top" Margin="0,1,0,0">
+        <Canvas Width="24" Height="24">
+          <Path Classes="glyph tone" Data="{Binding IconKey, Converter={x:Static views:ResourceKeyConverter.Instance}}" />
+        </Canvas>
+      </Viewbox>
+      <StackPanel Grid.Column="1" Spacing="2">
+        <TextBlock Classes="toast-title" Text="{Binding Title}" IsVisible="{Binding HasTitle}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{StaticResource ErrorBrush}" Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                   TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}" Margin="0,6,0,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="toasts:ToastActionViewModel">
+              <Button Classes="small" Classes.primary="{Binding IsPrimary}"
+                      Classes.danger-outline="{Binding IsDanger}" Content="{Binding Label}" Command="{Binding Command}"
+                      IsEnabled="{Binding Enabled}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <Button Grid.Column="2" Classes="toast-dismiss" VerticalAlignment="Top" IsVisible="{Binding Dismissible}"
+              Command="{Binding DismissCommand}" AutomationProperties.Name="Dismiss notification">
+        <Panel Width="22" Height="22">
+          <Arc x:Name="Ring" Classes="tone" Width="21" Height="21" StartAngle="-90" SweepAngle="360"
+               StrokeThickness="2" IsVisible="{Binding HasTimer}" />
+          <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Canvas Width="24" Height="24">
+              <Path Classes="glyph" StrokeThickness="2" Stroke="{StaticResource MutedStrongBrush}"
+                    Data="{StaticResource IconClose}" />
+            </Canvas>
+          </Viewbox>
+        </Panel>
+      </Button>
+    </Grid>
+    </Panel>
+  </Border>
+</UserControl>

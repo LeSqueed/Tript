@@ -7,7 +7,7 @@ using Tript.Desktop.Player.Model;
 
 namespace Tript.Desktop.ViewModels;
 
-internal sealed record AutomaticClipJob(bool Active, bool Paused, string SourceSessionPath);
+internal sealed record AutomaticClipJob(bool Active, bool Paused, string SourceSessionPath, int? Completed = null, int? Total = null);
 
 // The host state the player reads, kept app-wide so a player opened later starts with it (the
 // web's useHostPreferences, useHostRecordingState and the trash retention).
@@ -46,7 +46,9 @@ internal sealed partial class HostPreferences : ObservableObject
             ? new AutomaticClipJob(
                 job.TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.True,
                 job.TryGetProperty("paused", out var paused) && paused.ValueKind == JsonValueKind.True,
-                job.TryGetProperty("sourceSessionPath", out var path) ? path.GetString() ?? string.Empty : string.Empty)
+                job.TryGetProperty("sourceSessionPath", out var path) ? path.GetString() ?? string.Empty : string.Empty,
+                Count(job, "completed"),
+                Count(job, "total"))
             : null;
         if (state.TryGetProperty("audioTracks", out var tracks) && tracks.ValueKind == JsonValueKind.Array)
         {
@@ -92,6 +94,11 @@ internal sealed partial class HostPreferences : ObservableObject
         if (content.TryGetProperty("visible", out var visible) && visible.ValueKind is JsonValueKind.True or JsonValueKind.False)
             WindowVisible = visible.GetBoolean();
     }
+
+    private static int? Count(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var count)
+            ? count
+            : null;
 
     private static string Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;

@@ -103,7 +103,7 @@ internal static class ShotRunner
     }
 
     private static bool ThumbnailsSettled(LibraryViewModel library) =>
-        library.Recent.Concat(library.Latest).All(card => !card.CanPlay || card.Thumbnail is not null);
+        library.Recent.Concat(library.Latest).Concat(library.Grid).All(card => !card.ShowThumbnail || card.Thumbnail is not null);
 
     private static void PumpUntil(Func<bool> done, TimeSpan timeout)
     {

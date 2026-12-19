@@ -302,4 +302,269 @@
   <Style Selector="DockPanel.bookmark-line.active">
     <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
   </Style>
+
+  <!-- M4: library cards, trash, empty states, storage chip, toasts (LibraryView.css, trashList.css,
+       ui/ui.css, storage.css, toast.css). -->
+  <Style Selector="Button.danger-outline">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="Button.danger-outline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#1Ff87171" />
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+  </Style>
+
+  <Style Selector="Button.card.recording">
+    <Setter Property="BorderBrush" Value="#6BE85858" />
+  </Style>
+  <Style Selector="Button.card.selected">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Button.card.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Border.pill.type">
+    <Setter Property="BorderBrush" Value="{StaticResource NeutralBrush}" />
+  </Style>
+  <Style Selector="Border.pill.type TextBlock">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Border.pill.missing">
+    <Setter Property="BorderBrush" Value="#73F0B429" />
+    <Setter Property="Background" Value="#9406090D" />
+  </Style>
+  <Style Selector="Border.pill.missing TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+  </Style>
+  <Style Selector="Border.pill.recording">
+    <Setter Property="BorderBrush" Value="#80E85858" />
+    <Setter Property="Background" Value="#9406090D" />
+  </Style>
+  <Style Selector="Border.pill.recording TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Border.highlights-badge">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Margin" Value="0,0,8,33" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+    <Setter Property="Background" Value="#C706090D" />
+  </Style>
+  <Style Selector="Border.highlights-badge Path.glyph">
+    <Setter Property="Stroke" Value="White" />
+  </Style>
+  <Style Selector="Border.highlights-badge.active Path.glyph">
+    <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Path.glyph.muted">
+    <Setter Property="Stroke" Value="{StaticResource MutedStrongBrush}" />
+  </Style>
+
+  <Style Selector="Button.card-action">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="#D1080A0E" />
+    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+  </Style>
+  <Style Selector="Button.card-action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F0080A0E" />
+  </Style>
+  <Style Selector="Button.card-favorite">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="Button.card-favorite.active">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentLineBrush}" />
+  </Style>
+  <Style Selector="Path.star.filled">
+    <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.card-delete">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Grid.card-shell:pointerover Button.card-delete, Button.card-delete:focus-visible">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.card-delete:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Button.card-delete:pointerover Path.glyph">
+    <Setter Property="Stroke" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="CheckBox.card-select">
+    <Setter Property="Margin" Value="8,4" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <Style Selector="Border.empty-state">
+    <Setter Property="MaxWidth" Value="460" />
+    <Setter Property="Margin" Value="0,40" />
+    <Setter Property="Padding" Value="24,32" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}" />
+  </Style>
+  <Style Selector="TextBlock.empty-title">
+    <Setter Property="FontSize" Value="{StaticResource TextH1}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.empty-text">
+    <Setter Property="Margin" Value="0,10,0,0" />
+    <Setter Property="MaxWidth" Value="330" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="LineHeight" Value="21" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource MutedStrongBrush}" />
+  </Style>
+  <Style Selector="Button.empty-action">
+    <Setter Property="Margin" Value="0,22,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.storage-chip">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.storage-chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="Button.storage-chip TextBlock.warning">
+    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+  </Style>
+  <Style Selector="Button.storage-chip TextBlock.error">
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="7" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.success">
+    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.warning">
+    <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.error">
+    <Setter Property="Fill" Value="{StaticResource ErrorBrush}" />
+  </Style>
+
+  <Style Selector="Border.row-pill">
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{StaticResource NeutralBrush}" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+  <Style Selector="Border.row-pill TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+  <Style Selector="Border.row-pill.type TextBlock">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="Border.toast">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Background" Value="{StaticResource PanelRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}" />
+    <Setter Property="BoxShadow" Value="0 4 16 0 #66000000" />
+    <Setter Property="RenderTransform" Value="translateX(0px)" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.2" Easing="CubicEaseOut">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.X" Value="24" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.X" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Border.toast.leaving">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.X" Value="24" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Border.toast Path.tone, Border.toast Arc.tone">
+    <Setter Property="Stroke" Value="{StaticResource InfoBrush}" />
+  </Style>
+  <Style Selector="Border.toast.success Path.tone, Border.toast.success Arc.tone">
+    <Setter Property="Stroke" Value="{StaticResource SuccessBrush}" />
+  </Style>
+  <Style Selector="Border.toast.error Path.tone, Border.toast.error Arc.tone">
+    <Setter Property="Stroke" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Border.toast.warning Path.tone, Border.toast.warning Arc.tone">
+    <Setter Property="Stroke" Value="{StaticResource WarningBrush}" />
+  </Style>
+  <Style Selector="Border.toast Rectangle.tone-bar">
+    <Setter Property="Fill" Value="{StaticResource InfoBrush}" />
+  </Style>
+  <Style Selector="Border.toast.success Rectangle.tone-bar">
+    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+  </Style>
+  <Style Selector="Border.toast.error Rectangle.tone-bar">
+    <Setter Property="Fill" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Border.toast.warning Rectangle.tone-bar">
+    <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+  </Style>
+  <Style Selector="TextBlock.toast-title">
+    <Setter Property="FontSize" Value="{StaticResource TextH2}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.toast-dismiss">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+  <Style Selector="Button.toast-dismiss:pointerover">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.toast-dismiss:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
 </Styles>

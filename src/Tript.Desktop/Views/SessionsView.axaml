@@ -1,0 +1,94 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- SessionsView.tsx: the recordings, filtered like the library, with their delete confirmation. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.SessionsView"
+             x:DataType="vm:SessionsViewModel"
+             x:Name="Root">
+  <Panel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="20,20,20,32" Spacing="20" MaxWidth="1500">
+        <Border Classes="panel" Padding="12">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <views:CatalogueFiltersView Grid.Column="0" VerticalAlignment="Bottom" />
+            <ToggleSwitch Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,2" IsChecked="{Binding FavoriteOnly}"
+                          OnContent="Favourites only" OffContent="Favourites only" />
+            <Button Grid.Column="2" VerticalAlignment="Bottom" Content="Clear filters"
+                    IsVisible="{Binding Filtered}" Command="{Binding ClearFiltersCommand}" />
+          </Grid>
+        </Border>
+
+        <DockPanel IsVisible="{Binding ShowSelectionBar}">
+          <Button DockPanel.Dock="Right" Classes="storage-chip" IsVisible="{Binding ShowStorageChip}"
+                  Command="{Binding OpenStorageSettingsCommand}" ToolTip.Tip="Open storage settings">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Classes="status-dot" Classes.success="{Binding StorageSuccess}"
+                       Classes.warning="{Binding StorageWarning}" Classes.error="{Binding StorageError}" />
+              <TextBlock Text="{Binding StorageText}" Classes.warning="{Binding StorageWarning}"
+                         Classes.error="{Binding StorageError}" />
+            </StackPanel>
+          </Button>
+          <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding RangeText}" IsVisible="{Binding HasRangeText}" />
+        </DockPanel>
+
+        <Border Classes="empty-state" IsVisible="{Binding ShowLoading}">
+          <StackPanel>
+            <TextBlock Classes="empty-title" Text="Loading your sessions" />
+            <TextBlock Classes="empty-text" Text="Tript is asking the capture host for your recordings." />
+          </StackPanel>
+        </Border>
+        <Border Classes="empty-state" IsVisible="{Binding ShowEmpty}">
+          <StackPanel>
+            <TextBlock Classes="empty-title" Text="No sessions yet" />
+            <TextBlock Classes="empty-text" Text="Tript records a session on its own once it recognises a game on screen. Start playing." />
+            <Button Classes="primary empty-action" Content="Record now" Command="{Binding StartRecordingCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="empty-state" IsVisible="{Binding ShowEmptyFiltered}">
+          <StackPanel>
+            <TextBlock Classes="empty-title" Text="Nothing fits this view" />
+            <TextBlock Classes="empty-text" Text="{Binding EmptyFilteredText}" />
+            <Button Classes="primary empty-action" Content="Clear filters" Command="{Binding ClearFiltersCommand}" />
+          </StackPanel>
+        </Border>
+
+        <ItemsControl IsVisible="{Binding ShowGrid}" ItemsSource="{Binding Cards}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <views:GapGrid MinColumnWidth="270" Gap="18" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ContentCardViewModel">
+              <views:ContentCardView />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" IsVisible="{Binding ShowPagination}">
+          <Button Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanPreviousPage}"
+                  AutomationProperties.Name="Previous page">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconChevronLeft}" /></Canvas></Viewbox>
+              <TextBlock Text="Prev" />
+            </StackPanel>
+          </Button>
+          <TextBlock VerticalAlignment="Center" Opacity="0.8" Text="{Binding PageText}" FontFeatures="+tnum" />
+          <Button Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNextPage}"
+                  AutomationProperties.Name="Next page">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="Next" />
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconChevronRight}" /></Canvas></Viewbox>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <views:ConfirmDeleteDialog DataContext="{Binding Confirmation}"
+                               IsVisible="{Binding #Root.((vm:SessionsViewModel)DataContext).Confirmation, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
+</UserControl>

@@ -11,96 +11,75 @@
              Background="{StaticResource Base100Brush}"
              Foreground="{StaticResource BaseContentBrush}"
              FontSize="{StaticResource TextBody}">
-  <DockPanel>
-    <Border DockPanel.Dock="Top" MinHeight="52" Padding="20,8" Background="{StaticResource Base100Brush}"
-            IsVisible="{Binding !IsFullscreen}"
-            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Viewbox Width="24" Height="24">
-            <Canvas Width="64" Height="64">
-              <Path Data="{StaticResource BrandViewfinder}" Stroke="{StaticResource CyberSecondaryBrush}"
-                    StrokeThickness="5" StrokeLineCap="Round" />
-              <Path Data="{StaticResource BrandCrosshair}" Stroke="{StaticResource AccentBrush}"
-                    StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
-              <Path Data="{StaticResource BrandAxis}" Stroke="{StaticResource CyberSecondaryBrush}"
-                    StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
-            </Canvas>
-          </Viewbox>
-          <TextBlock Text="Tript" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-        </StackPanel>
-
-        <ItemsControl Grid.Column="1" Margin="46,0,0,0" ItemsSource="{Binding Navigation}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="2" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:NavItemViewModel">
-              <Button Classes="nav" Classes.active="{Binding IsActive}" Command="{Binding SelectCommand}"
-                      ToolTip.Tip="{Binding Title}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Viewbox Width="20" Height="20">
-                    <Canvas Width="24" Height="24">
-                      <Path Classes="glyph" Data="{Binding Glyph, Converter={x:Static views:ResourceKeyConverter.Instance}}"
-/>
-                    </Canvas>
-                  </Viewbox>
-                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <TextBlock Grid.Column="2" Margin="20,0" VerticalAlignment="Center" FontWeight="SemiBold"
-                   TextTrimming="CharacterEllipsis" Text="{Binding PlayerTitle}" IsVisible="{Binding IsPlayer}" />
-
-        <!-- RecorderBar.tsx -->
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
-                    DataContext="{Binding RecorderBar}" x:DataType="vm:RecorderBarViewModel">
-          <TextBlock Classes="muted" VerticalAlignment="Center"
-                     Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel}"
-                     IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <TextBlock Classes="muted" VerticalAlignment="Center" IsVisible="{Binding HasDetectedGame}"
-                     Text="{Binding DetectedGame, StringFormat='Detected: {0}'}" />
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Recording}" VerticalAlignment="Center">
-            <Ellipse Width="10" Height="10" Fill="{StaticResource ErrorBrush}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding RecordingLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Elapsed}" Classes="muted" VerticalAlignment="Center"
-                       FontFeatures="+tnum" />
+  <Panel>
+    <DockPanel>
+      <Border DockPanel.Dock="Top" MinHeight="52" Padding="20,8" Background="{StaticResource Base100Brush}"
+              IsVisible="{Binding !IsFullscreen}"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Viewbox Width="24" Height="24">
+              <Canvas Width="64" Height="64">
+                <Path Data="{StaticResource BrandViewfinder}" Stroke="{StaticResource CyberSecondaryBrush}"
+                      StrokeThickness="5" StrokeLineCap="Round" />
+                <Path Data="{StaticResource BrandCrosshair}" Stroke="{StaticResource AccentBrush}"
+                      StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
+                <Path Data="{StaticResource BrandAxis}" Stroke="{StaticResource CyberSecondaryBrush}"
+                      StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
+              </Canvas>
+            </Viewbox>
+            <TextBlock Text="Tript" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
-          <Button Content="Record" IsVisible="{Binding Idle}" Command="{Binding StartCommand}" />
-          <Button Content="Stop" Classes="danger" IsVisible="{Binding Recording}" Command="{Binding StopCommand}" />
-        </StackPanel>
-      </Grid>
-    </Border>
 
-    <Border DockPanel.Dock="Top" IsVisible="{Binding HasError}" Background="#26f87171"
-            BorderBrush="{StaticResource ErrorBrush}" BorderThickness="0,0,0,1" Padding="20,8">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="ghost" Content="Dismiss" Command="{Binding DismissErrorCommand}" />
-        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
-      </DockPanel>
-    </Border>
+          <ItemsControl Grid.Column="1" Margin="46,0,0,0" ItemsSource="{Binding Navigation}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItemViewModel">
+                <Button Classes="nav" Classes.active="{Binding IsActive}" Command="{Binding SelectCommand}"
+                        ToolTip.Tip="{Binding Title}">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="20" Height="20">
+                      <Canvas Width="24" Height="24">
+                        <Path Classes="glyph" Data="{Binding Glyph, Converter={x:Static views:ResourceKeyConverter.Instance}}"
+  />
+                      </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-    <!-- Interim clip-job notice until the toast host (M4): "Created …" with View, or the failure. -->
-    <Border DockPanel.Dock="Top" IsVisible="{Binding HasNotice}" Background="{StaticResource PanelRaisedBrush}"
-            Classes.error="{Binding NoticeIsError}"
-            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,8">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="ghost" Content="Dismiss" Command="{Binding DismissNoticeCommand}" />
-        <Button DockPanel.Dock="Right" Content="View" IsVisible="{Binding NoticeHasView}"
-                Command="{Binding ViewNoticeCommand}" Margin="0,0,8,0" />
-        <StackPanel VerticalAlignment="Center" Spacing="2">
-          <TextBlock Text="{Binding NoticeText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding NoticeNote}" Classes="muted" TextWrapping="Wrap"
-                     IsVisible="{Binding NoticeNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        </StackPanel>
-      </DockPanel>
-    </Border>
+          <TextBlock Grid.Column="2" Margin="20,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                     TextTrimming="CharacterEllipsis" Text="{Binding PlayerTitle}" IsVisible="{Binding IsPlayer}" />
 
-    <ContentControl Content="{Binding CurrentPage}" />
-  </DockPanel>
+          <!-- RecorderBar.tsx -->
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                      DataContext="{Binding RecorderBar}" x:DataType="vm:RecorderBarViewModel">
+            <TextBlock Classes="muted" VerticalAlignment="Center"
+                       Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel}"
+                       IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="muted" VerticalAlignment="Center" IsVisible="{Binding HasDetectedGame}"
+                       Text="{Binding DetectedGame, StringFormat='Detected: {0}'}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Recording}" VerticalAlignment="Center">
+              <Ellipse Width="10" Height="10" Fill="{StaticResource ErrorBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding RecordingLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Elapsed}" Classes="muted" VerticalAlignment="Center"
+                         FontFeatures="+tnum" />
+            </StackPanel>
+            <Button Content="Record" IsVisible="{Binding Idle}" Command="{Binding StartCommand}" />
+            <Button Content="Stop" Classes="danger" IsVisible="{Binding Recording}" Command="{Binding StopCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ContentControl Content="{Binding CurrentPage}" />
+    </DockPanel>
+    <views:ToastHostView DataContext="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+  </Panel>
 </UserControl>

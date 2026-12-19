@@ -1,0 +1,136 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- library/ContentCard.tsx: thumbnail or highlight previews, title and chips, duration, highlights
+     badge, and the select / delete / favourite buttons over it. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.ContentCardView"
+             x:DataType="vm:ContentCardViewModel">
+  <Grid Classes="card-shell">
+    <Button Classes="card" Classes.missing="{Binding Missing}" Classes.recording="{Binding LiveRecording}"
+            Classes.selected="{Binding Selected}" Command="{Binding OpenCommand}"
+            AutomationProperties.Name="{Binding OpenLabel}" ToolTip.Tip="{Binding Title}">
+      <views:AspectPanel>
+        <Border Background="{StaticResource PanelRaisedBrush}" />
+        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding ShowThumbnail}" />
+        <Viewbox Width="22" Height="22" IsVisible="{Binding ShowPlaceholder}" Opacity="0.25"
+                 HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Canvas Width="24" Height="24">
+            <Path Data="{StaticResource IconPlay}" Fill="{StaticResource BaseContentBrush}" />
+          </Canvas>
+        </Viewbox>
+
+        <!-- MissingVideoPreview -->
+        <Panel IsVisible="{Binding ShowMissingPreview}">
+          <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16">
+            <Viewbox Width="22" Height="22" HorizontalAlignment="Center">
+              <Canvas Width="24" Height="24">
+                <Path Classes="glyph muted" Data="{StaticResource IconClip}" />
+              </Canvas>
+            </Viewbox>
+            <TextBlock Text="{Binding MissingMessage}" FontSize="12" Foreground="{StaticResource MutedStrongBrush}"
+                       TextAlignment="Center" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Previews}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PreviewTileViewModel">
+                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+
+        <!-- LiveRecordingPreview -->
+        <Panel IsVisible="{Binding ShowRecordingPreview}" Background="{StaticResource PanelRaisedBrush}">
+          <ItemsControl ItemsSource="{Binding Previews}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PreviewTileViewModel">
+                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Background="#5906090D">
+            <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Ellipse Width="14" Height="14" Fill="{StaticResource ErrorBrush}" HorizontalAlignment="Center" />
+              <TextBlock Text="Recording in progress" FontSize="12" Foreground="White" />
+            </StackPanel>
+          </Border>
+        </Panel>
+
+        <Border VerticalAlignment="Bottom" Padding="12,42,12,11">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Offset="0" Color="#0006090D" />
+              <GradientStop Offset="1" Color="#EB06090D" />
+            </LinearGradientBrush>
+          </Border.Background>
+          <StackPanel Spacing="8" Margin="0,0,48,0">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" LineHeight="19"
+                       Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+            <ItemsControl ItemsSource="{Binding Chips}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Chip">
+                  <Border Classes="pill" Classes.type="{Binding IsType}" Classes.missing="{Binding IsMissing}"
+                          Classes.recording="{Binding IsRecording}">
+                    <TextBlock Text="{Binding Text}" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="duration" IsVisible="{Binding HasDuration}">
+          <TextBlock Text="{Binding Duration}" />
+        </Border>
+        <Border Classes="highlights-badge" Classes.active="{Binding HighlightsBadgeActive}"
+                IsVisible="{Binding ShowHighlightsBadge}" ToolTip.Tip="{Binding HighlightsBadgeLabel}"
+                AutomationProperties.Name="{Binding HighlightsBadgeLabel}">
+          <Viewbox Width="14" Height="14">
+            <Canvas Width="24" Height="24">
+              <Path Classes="glyph" Data="{StaticResource IconClip}" />
+            </Canvas>
+          </Viewbox>
+        </Border>
+      </views:AspectPanel>
+    </Button>
+
+    <CheckBox Classes="card-select" IsVisible="{Binding ShowSelect}" IsChecked="{Binding Selected}"
+              AutomationProperties.Name="{Binding SelectLabel}" />
+
+    <Button Classes="card-action card-delete" IsVisible="{Binding ShowDelete}" Command="{Binding DeleteCommand}"
+            AutomationProperties.Name="{Binding DeleteLabel}" ToolTip.Tip="{Binding DeleteLabel}">
+      <Viewbox Width="15" Height="15">
+        <Canvas Width="24" Height="24">
+          <Path Classes="glyph" Data="{StaticResource IconTrash}" />
+        </Canvas>
+      </Viewbox>
+    </Button>
+
+    <Button Classes="card-action card-favorite" Classes.active="{Binding Favorite}" IsVisible="{Binding ShowFavorite}"
+            Command="{Binding ToggleFavoriteCommand}"
+            AutomationProperties.Name="{Binding FavoriteLabel}" ToolTip.Tip="{Binding FavoriteLabel}">
+      <Viewbox Width="15" Height="15">
+        <Canvas Width="24" Height="24">
+          <Path Classes="glyph star" Classes.filled="{Binding Favorite}" Data="{StaticResource IconStar}" />
+        </Canvas>
+      </Viewbox>
+    </Button>
+  </Grid>
+</UserControl>

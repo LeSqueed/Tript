@@ -1,0 +1,39 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- library/ConfirmDeleteDialog.tsx over a dimmed backdrop; Escape cancels. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lib="using:Tript.Desktop.Library"
+             x:Class="Tript.Desktop.Views.ConfirmDeleteDialog"
+             x:DataType="lib:DeleteConfirmationViewModel"
+             Background="#B806090D">
+  <Border Classes="dialog" Width="460" MaxHeight="640" Padding="16" CornerRadius="{StaticResource Radius}"
+          BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+          HorizontalAlignment="Center" VerticalAlignment="Center">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
+        <Border IsVisible="{Binding ShowNames}" Background="{StaticResource Base300Brush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusSmall}"
+                Padding="12,8">
+          <ItemsControl ItemsSource="{Binding Names}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <TextBlock IsVisible="{Binding ShowSummary}" Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+        <CheckBox IsVisible="{Binding ShowSkipTrash}" IsChecked="{Binding SkipTrash}"
+                  Content="Delete permanently (skip trash)" />
+        <CheckBox IsVisible="{Binding HasCascade}" IsChecked="{Binding DeleteLinked}" Content="{Binding CascadeLabel}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button Classes="danger-outline" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

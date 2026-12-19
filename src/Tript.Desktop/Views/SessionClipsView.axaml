@@ -1,0 +1,57 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- SessionClipsView.tsx: "Automated clips" for one recording. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.SessionClipsView"
+             x:DataType="vm:SessionClipsViewModel"
+             x:Name="Root">
+  <Panel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="56,28,56,48" Spacing="0">
+        <StackPanel Orientation="Horizontal" Spacing="20" Margin="0,0,0,28">
+          <Button Classes="small" VerticalAlignment="Center" Command="{Binding BackCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconChevronLeft}" /></Canvas></Viewbox>
+              <TextBlock Text="{Binding BackLabel}" />
+            </StackPanel>
+          </Button>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="muted" Text="Automated clips" />
+            <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <TextBlock VerticalAlignment="Center" Classes="muted" FontSize="14" Text="{Binding CountText}" />
+        </StackPanel>
+
+        <TextBlock Margin="0,-12,0,24" Foreground="{StaticResource AccentBrush}" Text="{Binding ProcessingText}"
+                   IsVisible="{Binding Processing}" />
+
+        <Border Classes="panel" MaxWidth="560" Margin="0,50" Padding="36" IsVisible="{Binding IsEmpty}">
+          <StackPanel Spacing="10" HorizontalAlignment="Center">
+            <TextBlock Classes="h2" HorizontalAlignment="Center" Text="No automated clips yet" />
+            <TextBlock Classes="muted" HorizontalAlignment="Center" Text="No highlights have been created for this recording yet." />
+          </StackPanel>
+        </Border>
+
+        <ItemsControl IsVisible="{Binding HasCards}" ItemsSource="{Binding Cards}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <views:GapGrid MinColumnWidth="270" Gap="18" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ContentCardViewModel">
+              <views:ContentCardView />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <views:ConfirmDeleteDialog DataContext="{Binding Confirmation}"
+                               IsVisible="{Binding #Root.((vm:SessionClipsViewModel)DataContext).Confirmation, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
+</UserControl>

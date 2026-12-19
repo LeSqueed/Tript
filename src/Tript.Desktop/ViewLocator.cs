@@ -14,11 +14,13 @@ internal sealed class ViewLocator : IDataTemplate
     public Control? Build(object? param) => param switch
     {
         LibraryViewModel => new LibraryView(),
+        SessionsViewModel => new SessionsView(),
+        SessionClipsViewModel => new SessionClipsView(),
         PlayerViewModel player => new PlayerView(player),
         PlaceholderViewModel => new PlaceholderView(),
         _ => new TextBlock { Text = $"No view for {param?.GetType().Name}" },
     };
 
     public bool Match(object? data) =>
-        data is LibraryViewModel or PlayerViewModel or PlaceholderViewModel;
+        data is LibraryViewModel or SessionsViewModel or SessionClipsViewModel or PlayerViewModel or PlaceholderViewModel;
 }

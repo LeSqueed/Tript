@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- ToastProvider.tsx's .toast-stack: bottom right, newest last. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:toasts="using:Tript.Desktop.Toasts"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.ToastHostView"
+             x:DataType="toasts:ToastHostViewModel">
+  <ItemsControl ItemsSource="{Binding Rendered}" Width="380" Margin="16"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <StackPanel Spacing="8" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="toasts:ToastViewModel">
+        <views:ToastView />
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

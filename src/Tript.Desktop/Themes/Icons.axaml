@@ -22,6 +22,12 @@
   <StreamGeometry x:Key="IconChevronRight">M9.5 6.5L15 12L9.5 17.5</StreamGeometry>
   <StreamGeometry x:Key="IconPencil">M4 20L8.2 19L18.8 8.4A2.1 2.1 0 0 0 15.8 5.4L5.2 16Z M13.8 7.4L16.8 10.4M4 20H9</StreamGeometry>
   <StreamGeometry x:Key="IconFolder">M3.5 7.5V17.5A2 2 0 0 0 5.5 19.5H18.5A2 2 0 0 0 20.5 17.5V9.5A2 2 0 0 0 18.5 7.5H11.5L9.5 4.5H5.5A2 2 0 0 0 3.5 6.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconClip">M3.8 7A2.4 2.4 0 1 0 8.6 7A2.4 2.4 0 1 0 3.8 7Z M3.8 17A2.4 2.4 0 1 0 8.6 17A2.4 2.4 0 1 0 3.8 17Z M8.4 8.4L19 16.6M8.4 15.6L19 7.4</StreamGeometry>
+  <StreamGeometry x:Key="IconCheckCircle">M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z M8.4 12.4L10.8 14.8L15.6 9.5</StreamGeometry>
+  <StreamGeometry x:Key="IconInfoCircle">M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z M12 11.3V16 M12 8.2V8.21</StreamGeometry>
+  <StreamGeometry x:Key="IconErrorCircle">M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z M12 7.8V13 M12 16.2V16.21</StreamGeometry>
+  <StreamGeometry x:Key="IconAlertTriangle">M12 5L21 19.5H3Z M12 10.5V14 M12 16.8V16.81</StreamGeometry>
+  <StreamGeometry x:Key="IconChevronDown">M6.5 9.5L12 15L17.5 9.5</StreamGeometry>
   <!-- TripwireMark.tsx, 64x64. -->
   <StreamGeometry x:Key="BrandViewfinder">M18 25V18H25M39 18H46V25M46 39V46H39M25 46H18V39</StreamGeometry>
   <StreamGeometry x:Key="BrandCrosshair">M25 32H39M32 25V39</StreamGeometry>

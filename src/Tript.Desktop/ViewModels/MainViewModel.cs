@@ -4,10 +4,11 @@
 using System.Text.Json;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Tript.App;
 using Tript.Desktop.Backend;
+using Tript.Desktop.Library;
 using Tript.Desktop.Player.Model;
+using Tript.Desktop.Toasts;
 
 namespace Tript.Desktop.ViewModels;
 
@@ -23,25 +24,63 @@ internal interface IBackendClient
     string? ResolveRecording(string wirePath);
 }
 
-internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
+internal enum AppRoute
+{
+    Library,
+    Sessions,
+    Session,
+    Streamer,
+    Settings,
+    Player,
+}
+
+internal enum PlayerReturnRoute
+{
+    Library,
+    Sessions,
+    Session,
+}
+
+// App.tsx's shell and useAppNavigation: routes, the player's return route, the session review and the
+// delete/restore flow (useDeleteFlow), plus the toast sources.
+internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibraryHost
 {
     private readonly IBackendClient _backend;
-    private readonly DispatcherTimer _clock;
-    private readonly Dictionary<NavItemViewModel, ViewModelBase> _pages = [];
+    private readonly DispatcherTimer? _clock;
+    private readonly Func<double> _now;
     private readonly NavItemViewModel _libraryNav;
+    private readonly NavItemViewModel _sessionsNav;
+    private readonly NavItemViewModel _streamerNav;
     private readonly NavItemViewModel _settingsNav;
+    private readonly ViewModelBase _streamer = new PlaceholderViewModel("Streamer", "M6");
+    private readonly ViewModelBase _settings = new PlaceholderViewModel("Settings", "M5");
+    private readonly AppToasts _appToasts;
+    private SessionOrigin? _sessionOrigin;
+    private bool _sessionFromPlayer;
+    private ContentItem? _pendingRestore;
+    private bool _restoreSent;
+
+    private sealed record SessionOrigin(
+        ContentItem Recording,
+        ContentItem Item,
+        IReadOnlyList<ContentItem> Navigation,
+        Func<IReadOnlyList<ContentItem>, List<ContentItem>>? Source,
+        PlayerReturnRoute ReturnRoute);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPlayer), nameof(PlayerTitle))]
-    private ViewModelBase _currentPage;
+    [NotifyPropertyChangedFor(nameof(CurrentPage), nameof(IsPlayer))]
+    private AppRoute _route = AppRoute.Library;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _error;
+    [NotifyPropertyChangedFor(nameof(CurrentPage))]
+    private PlayerViewModel? _player;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNotice))]
-    private ClipJobResult? _notice;
+    [NotifyPropertyChangedFor(nameof(CurrentPage))]
+    private SessionClipsViewModel? _sessionReview;
+
+    [ObservableProperty]
+    private PlayerReturnRoute _playerReturnRoute = PlayerReturnRoute.Library;
 
     [ObservableProperty]
     private string? _playerTitle;
@@ -49,40 +88,67 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
     [ObservableProperty]
     private bool _isFullscreen;
 
-    public MainViewModel(IBackendClient backend)
+    public MainViewModel(IBackendClient backend, IToastTimers? toastTimers = null, Func<double>? now = null,
+        bool startClock = true)
     {
         _backend = backend;
+        _now = now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
+        Toasts = new ToastHostViewModel(toastTimers);
+        _appToasts = new AppToasts(Toasts, Send, _ => ShowSettings(), OpenStorageSettings);
         RecorderBar = new RecorderBarViewModel((method, parameters) => _backend.Send(method, parameters));
         ClipJobs = new ClipJobQueue((method, parameters) => _backend.Send(method, parameters), OnClipFinished);
         ClipJobs.CountChanged += () => OnPropertyChanged(nameof(ClipJobLabel));
-        Library = new LibraryViewModel(_backend.LoadThumbnailAsync, OpenPlayer);
+        Library = new LibraryViewModel(_backend.LoadThumbnailAsync, this);
+        Sessions = new SessionsViewModel(_backend.LoadThumbnailAsync, this, () => Library.StorageStatus);
+        Library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LibraryViewModel.StorageStatus))
+                Sessions.StorageChanged();
+        };
+        Library.Trash.EntriesChanged += TryRestore;
 
-        _libraryNav = AddPage("Library", "IconLibrary", Library);
-        AddPage("Sessions", "IconSessions", new PlaceholderViewModel("Sessions", "M4"));
-        AddPage("Streamer", "IconStreamer", new PlaceholderViewModel("Streamer", "M6"));
-        _settingsNav = AddPage("Settings", "IconSettings", new PlaceholderViewModel("Settings", "M5"));
-        _currentPage = Library;
-        _libraryNav.IsActive = true;
+        _libraryNav = AddNav("Library", "IconLibrary", ShowLibrary);
+        _sessionsNav = AddNav("Sessions", "IconSessions", ShowSessions);
+        _streamerNav = AddNav("Streamer", "IconStreamer", () => LeaveFor(AppRoute.Streamer));
+        _settingsNav = AddNav("Settings", "IconSettings", ShowSettings);
+        UpdateNav();
 
         _backend.Received += OnReceived;
-        _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
-            (_, _) => RecorderBar.Tick(DateTimeOffset.Now));
-        _clock.Start();
+        if (startClock)
+        {
+            _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
+                (_, _) => RecorderBar.Tick(DateTimeOffset.Now));
+            _clock.Start();
+        }
     }
 
     public RecorderBarViewModel RecorderBar { get; }
 
     public LibraryViewModel Library { get; }
 
+    public SessionsViewModel Sessions { get; }
+
+    public ToastHostViewModel Toasts { get; }
+
     public List<NavItemViewModel> Navigation { get; } = [];
 
-    public bool IsPlayer => CurrentPage is PlayerViewModel;
+    public ViewModelBase CurrentPage => Route switch
+    {
+        AppRoute.Player when Player is not null => Player,
+        AppRoute.Session when SessionReview is not null => SessionReview,
+        AppRoute.Sessions => Sessions,
+        AppRoute.Streamer => _streamer,
+        AppRoute.Settings => _settings,
+        _ => Library,
+    };
 
-    public bool HasError => Error is not null;
+    public bool IsPlayer => Route == AppRoute.Player;
 
     public HostPreferences Preferences { get; } = new();
 
     public ClipJobQueue ClipJobs { get; }
+
+    public double NowSeconds => _now();
 
     // RecorderBar.tsx's clip-job chip.
     public string? ClipJobLabel => ClipJobs.Count switch
@@ -92,40 +158,17 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
         var count => $"Creating {count} clips",
     };
 
-    public bool HasNotice => Notice is not null;
-
-    public string? NoticeText => Notice is { } notice
-        ? notice.Item is not null ? $"Created \"{notice.Title}\"." : $"Creating \"{notice.Title}\" failed."
-        : null;
-
-    public string? NoticeNote => Notice?.Error;
-
-    public bool NoticeHasView => Notice?.Item is not null;
-
-    public bool NoticeIsError => Notice is { Item: null };
-
     public ThumbnailLoader Thumbnails => _backend.LoadThumbnailAsync;
 
-    // The handshake a React client sends on connect, then the library listing it asks for.
+    public bool QuickDelete => PlayerReturnRoute == PlayerReturnRoute.Session;
+
+    // The handshake a React client sends on connect, then what the library, trash and storage chip ask for.
     public void Connect()
     {
         _backend.Send("NewConnection");
         _backend.Send("ListContent");
         _backend.Send("ListTrash");
-    }
-
-    // useAppNavigation.openInPlayer from the library: a recording without its own video plays as its
-    // session's playlist; anything else steps through the library's current results.
-    public void OpenPlayer(ContentCardViewModel card)
-    {
-        var item = card.Item;
-        var navigation = LibraryViewModel.LacksMainVideoOf(item)
-            ? LibraryViewModel.SessionPlaylist(item, Library.Items)
-            : Library.Results;
-        var requested = navigation.FirstOrDefault(candidate => candidate.FilePath == item.FilePath) ?? navigation.FirstOrDefault();
-        if (requested is null)
-            return;
-        ShowPlayer(new PlayerViewModel(this, requested, navigation, Library.Items));
+        _backend.Send("GetStorageStatus");
     }
 
     public void Send(string method, object? parameters = null) => _backend.Send(method, parameters);
@@ -134,86 +177,306 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
 
     public void EnqueueClip(CreateClipParameters parameters) => ClipJobs.Enqueue(parameters);
 
+    // ---- Navigation (useAppNavigation) ----
+
+    public void OpenInPlayer(ContentItem item, IReadOnlyList<ContentItem> results, bool sessionOrigin, bool fromSessions,
+        Func<IReadOnlyList<ContentItem>, List<ContentItem>>? rebuild)
+    {
+        var items = Library.Items;
+        var isSession = item.ContentType is "recording" or "buffer";
+        var recording = isSession && (sessionOrigin || LibraryModel.LacksMainVideo(item)) ? item : null;
+        IReadOnlyList<ContentItem> navigation = recording is not null ? LibraryModel.SessionPlaylist(recording, items) : results;
+        var source = recording is not null ? SessionPlaylistSource(recording.FilePath) : rebuild;
+        var requested = navigation.FirstOrDefault(candidate => candidate.FilePath == item.FilePath) ?? navigation.FirstOrDefault();
+        if (requested is null)
+        {
+            if (recording is not null)
+                OpenSessionReview(recording, fromPlayer: false);
+            return;
+        }
+        ShowPlayer(new PlayerViewModel(this, requested, navigation, items, source),
+            fromSessions ? PlayerReturnRoute.Sessions : PlayerReturnRoute.Library);
+    }
+
+    public void OpenSessionReview(ContentItem recording, bool fromPlayer)
+    {
+        var items = Library.Items;
+        var clips = items.Where(item => item.Automated && item.SourceSessionPath == recording.FilePath).ToList();
+        _sessionFromPlayer = fromPlayer;
+        _sessionOrigin = fromPlayer
+            ? new SessionOrigin(recording, Player?.Item ?? recording, Player?.Navigation ?? [], Player?.Rebuild, PlayerReturnRoute)
+            : null;
+        SessionReview?.Dispose();
+        SessionReview = new SessionClipsViewModel(recording, clips,
+            fromPlayer ? "Back to session" : "Back to library",
+            Preferences, _backend.LoadThumbnailAsync, BackFromSession,
+            (clip, navigation) => OpenSessionClip(clip, navigation,
+                next => LibraryModel.OrderedHighlights(recording.FilePath, next)),
+            ToggleFavorite, RequestSessionDelete);
+        ClearPlayer();
+        Route = AppRoute.Session;
+        UpdateNav();
+    }
+
+    public void ReviewSession(ContentItem recording) => OpenSessionReview(recording, fromPlayer: true);
+
+    public void OpenSessionClip(ContentItem item, IReadOnlyList<ContentItem> navigation,
+        Func<IReadOnlyList<ContentItem>, List<ContentItem>>? rebuild = null) =>
+        ShowPlayer(new PlayerViewModel(this, item, navigation, Library.Items, rebuild), PlayerReturnRoute.Session);
+
+    // Back, Escape, or the playing item went away: to where the player was opened from.
     public void LeavePlayer()
     {
-        if (CurrentPage is PlayerViewModel)
-            ShowLibrary();
-    }
-
-    public void ItemShown(ContentItem item) => PlayerTitle = ContentPresentation.Label(item);
-
-    public void SetFullscreen(bool fullscreen) => IsFullscreen = fullscreen;
-
-    public void ShowLibrary() => Navigate(_libraryNav);
-
-    public void ShowSettings() => Navigate(_settingsNav);
-
-    [RelayCommand]
-    private void DismissError() => Error = null;
-
-    [RelayCommand]
-    private void DismissNotice() => Notice = null;
-
-    // The clip-created toast's View: open the new clip, in the playing player when there is one.
-    [RelayCommand]
-    private void ViewNotice()
-    {
-        if (Notice?.Item is not { } clip)
+        if (Route != AppRoute.Player)
             return;
-        Notice = null;
-        var fresh = Library.Items.FirstOrDefault(candidate => candidate.FilePath == clip.FilePath) ?? clip;
-        if (CurrentPage is PlayerViewModel player)
-            player.Adopt(fresh);
-        else
-            ShowPlayer(new PlayerViewModel(this, fresh, Library.Results, Library.Items));
-    }
-
-    partial void OnNoticeChanged(ClipJobResult? value)
-    {
-        OnPropertyChanged(nameof(NoticeText));
-        OnPropertyChanged(nameof(NoticeNote));
-        OnPropertyChanged(nameof(NoticeHasView));
-        OnPropertyChanged(nameof(NoticeIsError));
-    }
-
-    partial void OnCurrentPageChanged(ViewModelBase? oldValue, ViewModelBase newValue)
-    {
-        if (oldValue is PlayerViewModel player && !ReferenceEquals(oldValue, newValue))
-            player.Dispose();
-        if (newValue is not PlayerViewModel)
+        switch (PlayerReturnRoute)
         {
-            PlayerTitle = null;
-            IsFullscreen = false;
+            case PlayerReturnRoute.Session when SessionReview is not null:
+                ClearPlayer();
+                Route = AppRoute.Session;
+                UpdateNav();
+                break;
+            case PlayerReturnRoute.Sessions:
+                ShowSessions();
+                break;
+            default:
+                ShowLibrary();
+                break;
         }
     }
 
-    private void ShowPlayer(PlayerViewModel player)
+    public void BackFromSession()
     {
-        foreach (var nav in Navigation)
-            nav.IsActive = nav == _libraryNav;
-        CurrentPage = player;
-        PlayerTitle = player.Title;
+        if (_sessionFromPlayer && _sessionOrigin is { } origin)
+        {
+            var items = Library.Items;
+            var navigation = origin.Source?.Invoke(items) ?? origin.Navigation;
+            var item = items.FirstOrDefault(candidate => candidate.FilePath == origin.Item.FilePath) ?? origin.Item;
+            CloseSessionReview();
+            ShowPlayer(new PlayerViewModel(this, item, navigation, items, origin.Source), origin.ReturnRoute);
+            return;
+        }
+        ShowLibrary();
     }
 
-    private void OnClipFinished(ClipJobResult result) => Notice = result;
+    public void ItemShown(ContentItem item) => PlayerTitle = LibraryModel.ItemLabel(item);
 
-    private NavItemViewModel AddPage(string title, string glyph, ViewModelBase page)
+    public void SetFullscreen(bool fullscreen) => IsFullscreen = fullscreen;
+
+    public void ShowLibrary() => LeaveFor(AppRoute.Library);
+
+    public void ShowSessions() => LeaveFor(AppRoute.Sessions);
+
+    public void ShowSettings() => LeaveFor(AppRoute.Settings);
+
+    public void OpenStorageSettings() => ShowSettings();
+
+    private void LeaveFor(AppRoute route)
     {
-        var item = new NavItemViewModel(title, glyph, Navigate);
-        _pages[item] = page;
+        ClearPlayer();
+        if (route != AppRoute.Session)
+            CloseSessionReview();
+        Route = route;
+        UpdateNav();
+    }
+
+    private void ShowPlayer(PlayerViewModel player, PlayerReturnRoute returnRoute)
+    {
+        var previous = Player;
+        PlayerReturnRoute = returnRoute;
+        Player = player;
+        Route = AppRoute.Player;
+        PlayerTitle = player.Title;
+        previous?.Dispose();
+        UpdateNav();
+    }
+
+    private void ClearPlayer()
+    {
+        var previous = Player;
+        Player = null;
+        PlayerTitle = null;
+        IsFullscreen = false;
+        previous?.Dispose();
+    }
+
+    private void CloseSessionReview()
+    {
+        SessionReview?.Dispose();
+        SessionReview = null;
+        _sessionOrigin = null;
+    }
+
+    private void UpdateNav()
+    {
+        _libraryNav.IsActive = Route is AppRoute.Library or AppRoute.Session
+            || (Route == AppRoute.Player && PlayerReturnRoute != PlayerReturnRoute.Sessions);
+        _sessionsNav.IsActive = Route == AppRoute.Sessions
+            || (Route == AppRoute.Player && PlayerReturnRoute == PlayerReturnRoute.Sessions);
+        _streamerNav.IsActive = Route == AppRoute.Streamer;
+        _settingsNav.IsActive = Route == AppRoute.Settings;
+    }
+
+    private static Func<IReadOnlyList<ContentItem>, List<ContentItem>> SessionPlaylistSource(string recordingPath) =>
+        items => items.FirstOrDefault(candidate => candidate.FilePath == recordingPath) is { } recording
+            ? LibraryModel.SessionPlaylist(recording, items)
+            : [];
+
+    private NavItemViewModel AddNav(string title, string glyph, Action show)
+    {
+        var item = new NavItemViewModel(title, glyph, _ => show());
         Navigation.Add(item);
         return item;
     }
 
-    private void Navigate(NavItemViewModel item)
+    // ---- Favourites, deletes and restores (App.tsx, useDeleteFlow) ----
+
+    public void ToggleFavorite(ContentItem item)
     {
-        foreach (var nav in Navigation)
-            nav.IsActive = nav == item;
-        CurrentPage = _pages[item];
+        if (item.HighlightsOnly == true)
+            return;
+        Send("ToggleFavorite", new ToggleFavoriteParameters
+        {
+            ContentType = item.ContentType,
+            FilePath = item.FilePath,
+            Favorite = !item.Favorite,
+        });
+    }
+
+    public void RequestSessionDelete(ContentItem item)
+    {
+        if (SessionReview is not { } review)
+            return;
+        var spec = DeleteConfirmation.ForItem(item, Library.Items, Preferences.RetentionHours, Preferences.DeleteLinkedHighlightsByDefault);
+        review.Confirmation = new DeleteConfirmationViewModel(spec, (permanent, linked) =>
+        {
+            review.Confirmation = null;
+            Send("DeleteContent", new DeleteContentParameters
+            {
+                ContentType = item.ContentType,
+                FileName = item.FilePath,
+                Permanent = permanent,
+                DeleteLinkedHighlights = item.ContentType == "recording" && linked,
+            });
+        }, () => review.Confirmation = null, item);
+    }
+
+    public void ItemTrashed(ContentItem item) => Toasts.Push(new ToastSpec
+    {
+        Key = $"trashed-{item.FilePath}",
+        Kind = ToastKind.Success,
+        Message = $"Moved \"{LibraryModel.ItemLabel(item)}\" to trash.",
+        Duration = 10_000,
+        Actions = [new ToastAction("Restore", () => BeginRestore(item))],
+    });
+
+    private void BeginRestore(ContentItem item)
+    {
+        _restoreSent = false;
+        _pendingRestore = item;
+        TryRestore();
+    }
+
+    private void TryRestore()
+    {
+        if (_pendingRestore is not { } pending)
+            return;
+        if (!_restoreSent)
+        {
+            var entry = Library.Trash.Entries.FirstOrDefault(candidate =>
+                candidate.ContentType == pending.ContentType && candidate.FileName == pending.FileName);
+            if (entry is not null)
+            {
+                _restoreSent = true;
+                Library.Trash.Restore([entry.Id]);
+            }
+            return;
+        }
+        var items = Library.Items;
+        if (items.FirstOrDefault(candidate => candidate.FilePath == pending.FilePath) is not { } restored)
+            return;
+        _pendingRestore = null;
+        Toasts.Dismiss($"trashed-{restored.FilePath}");
+        if (SessionReview is { } review && restored.Automated && restored.SourceSessionPath == review.Recording.FilePath)
+            OpenSessionClip(restored, LibraryModel.OrderedHighlights(review.Recording.FilePath, items));
+        else
+            OpenInPlayer(restored, items, false, false, null);
+    }
+
+    // ---- Clip results (App.tsx notifyClipCreated) ----
+
+    private void OnClipFinished(ClipJobResult result)
+    {
+        if (result.Item is { } clip)
+        {
+            var key = $"clip-created-{clip.FilePath}";
+            Toasts.Push(new ToastSpec
+            {
+                Key = key,
+                Kind = ToastKind.Success,
+                Message = $"Created \"{result.Title}\".",
+                Actions = [new ToastAction("View", () =>
+                {
+                    Toasts.Dismiss(key);
+                    var items = Library.Items;
+                    var target = items.FirstOrDefault(candidate => candidate.FilePath == clip.FilePath) ?? clip;
+                    if (Route == AppRoute.Player && Player is not null)
+                        Player.Adopt(target);
+                    else
+                        OpenInPlayer(target, items, false, false, null);
+                })],
+            });
+            return;
+        }
+        Toasts.Push(new ToastSpec { Kind = ToastKind.Error, Message = $"Creating \"{result.Title}\" failed.", Note = result.Error });
+    }
+
+    // ---- Host messages ----
+
+    private void ApplyContent(List<ContentItem> items)
+    {
+        Library.SetContent(items);
+        Sessions.SetContent(items);
+        Player?.ApplyContent(Library.Items);
+
+        if (SessionReview is { } review)
+        {
+            var recording = items.FirstOrDefault(item => item.FilePath == review.Recording.FilePath);
+            if (recording is null)
+            {
+                var wasSession = Route == AppRoute.Session;
+                CloseSessionReview();
+                if (wasSession)
+                    ShowLibrary();
+            }
+            else
+            {
+                review.Apply(recording, items.Where(item => item.Automated && item.SourceSessionPath == recording.FilePath).ToList());
+            }
+        }
+
+        if (_sessionOrigin is { } origin)
+        {
+            var recording = items.FirstOrDefault(item => item.FilePath == origin.Recording.FilePath);
+            if (recording is null)
+            {
+                var leave = Route is AppRoute.Player or AppRoute.Session;
+                CloseSessionReview();
+                ClearPlayer();
+                if (leave)
+                    ShowLibrary();
+            }
+            else
+            {
+                _sessionOrigin = origin with { Recording = recording };
+            }
+        }
+        TryRestore();
     }
 
     private void OnReceived(string method, JsonElement content)
     {
+        _appToasts.OnReceived(method, content);
         switch (method)
         {
             case "state" when Messages.Read<StateMessage>(content)?.State is { } state:
@@ -221,24 +484,26 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
                 Preferences.ApplyState(content);
                 break;
             case "content" when Messages.Read<ContentMessage>(content) is { } message:
-                Library.SetContent(message.Content ?? []);
-                (CurrentPage as PlayerViewModel)?.ApplyContent(Library.Items);
+                ApplyContent(message.Content ?? []);
                 break;
             case "settings":
                 Preferences.ApplySettings(content);
                 break;
             case "trash":
                 Preferences.ApplyTrash(content);
+                Library.ApplyTrash(content);
+                break;
+            case "storageStatus":
+                Library.ApplyStorageStatus(content);
                 break;
             case "windowVisibility":
                 Preferences.ApplyWindowVisibility(content);
                 break;
             case "importProgress" when Messages.Read<ImportProgressMessage>(content) is { } progress:
-                (CurrentPage as PlayerViewModel)?.ApplyImportProgress(progress.Id, progress.Status, progress.Error);
+                Player?.ApplyImportProgress(progress.Id, progress.Status, progress.Error);
                 ClipJobs.ApplyImportProgress(progress.Id, progress.Status, progress.Content, progress.Error);
                 break;
-            case "error" when Messages.Read<MessageText>(content)?.Message is { Length: > 0 } message:
-                Error = message;
+            case "error":
                 RecorderBar.Pending = false;
                 break;
         }

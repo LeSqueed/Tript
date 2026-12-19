@@ -7,6 +7,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Tript.App;
+using Tript.Desktop.Library;
 using Tript.Desktop.Player;
 using Tript.Desktop.Player.Model;
 
@@ -31,6 +32,18 @@ internal interface IPlayerHost
     void ItemShown(ContentItem item);
 
     void SetFullscreen(bool fullscreen);
+
+    // Opened from a session review: Delete trashes at once and offers Restore (useDeleteFlow).
+    bool QuickDelete => false;
+
+    void ItemTrashed(ContentItem item)
+    {
+    }
+
+    // PlayerHeader's "Review highlights (N)".
+    void ReviewSession(ContentItem recording)
+    {
+    }
 }
 
 // The player screen: a port of PlayerView.tsx and its hooks. Messages and their payloads match the
@@ -47,6 +60,7 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private IPlaybackEngine? _engine;
     private List<ContentItem> _navigation;
     private IReadOnlyList<ContentItem> _allItems;
+    private Func<IReadOnlyList<ContentItem>, List<ContentItem>>? _rebuild;
     private bool _nextItemShouldPlay = true;
     private bool _awaitingAddedBookmark;
     private double _lastAudibleVolume = 1;
@@ -112,9 +126,10 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private string? _status;
 
     public PlayerViewModel(IPlayerHost host, ContentItem item, IReadOnlyList<ContentItem> navigation,
-        IReadOnlyList<ContentItem>? allItems = null)
+        IReadOnlyList<ContentItem>? allItems = null, Func<IReadOnlyList<ContentItem>, List<ContentItem>>? rebuild = null)
     {
         _host = host;
+        _rebuild = rebuild;
         _navigation = navigation.Count > 0 ? [.. navigation] : [item];
         _allItems = allItems ?? navigation;
         var index = _navigation.FindIndex(candidate => candidate.FilePath == item.FilePath);
@@ -140,6 +155,20 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     public ClipDialogState Dialog { get; }
 
     public IReadOnlyList<ContentItem> Navigation => _navigation;
+
+    // useAppNavigation's playlist source: rebuilds the navigation from a new listing.
+    public Func<IReadOnlyList<ContentItem>, List<ContentItem>>? Rebuild => _rebuild;
+
+    // The session the item belongs to, and how many automated highlights it has.
+    public ContentItem? ReviewRecording => LibraryModel.SourceSession(Item, _allItems);
+
+    public int HighlightCount => ReviewRecording is { } recording
+        ? _allItems.Count(candidate => candidate.Automated && candidate.SourceSessionPath == recording.FilePath)
+        : 0;
+
+    public bool ShowReview => ReviewRecording is not null && HighlightCount > 0;
+
+    public string ReviewLabel => string.Create(CultureInfo.InvariantCulture, $"Review highlights ({HighlightCount})");
 
     public ObservableCollection<PlaylistEntryViewModel> Playlist { get; } = [];
 
@@ -304,8 +333,9 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         }
 
         var previousBookmarks = Bookmarks.Count;
-        _navigation = _navigation.Select(candidate => byPath.GetValueOrDefault(candidate.FilePath))
-            .OfType<ContentItem>().ToList();
+        _navigation = _rebuild is not null
+            ? _rebuild(items)
+            : _navigation.Select(candidate => byPath.GetValueOrDefault(candidate.FilePath)).OfType<ContentItem>().ToList();
         if (_navigation.Count == 0)
             _navigation = [current];
         ItemIndex = Math.Max(0, _navigation.FindIndex(candidate => candidate.FilePath == current.FilePath));
@@ -441,8 +471,26 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     // ---- Delete (useDeleteFlow.requestPlayerDelete) ----
 
     [RelayCommand]
-    public void RequestDelete() => DeleteConfirmation = new DeleteConfirmationViewModel(Item, _allItems,
-        _host.Preferences.RetentionHours, _host.Preferences.DeleteLinkedHighlightsByDefault);
+    public void RequestDelete()
+    {
+        if (_host.QuickDelete)
+        {
+            var item = Item;
+            _host.Send("DeleteContent", new DeleteContentParameters { ContentType = item.ContentType, FileName = item.FilePath });
+            AdvanceAfterDelete(item);
+            _host.ItemTrashed(item);
+            return;
+        }
+        DeleteConfirmation = new DeleteConfirmationViewModel(Item, _allItems,
+            _host.Preferences.RetentionHours, _host.Preferences.DeleteLinkedHighlightsByDefault);
+    }
+
+    [RelayCommand]
+    private void ReviewSession()
+    {
+        if (ReviewRecording is { } recording)
+            _host.ReviewSession(recording);
+    }
 
     [RelayCommand]
     public void CancelDelete() => DeleteConfirmation = null;
@@ -453,7 +501,7 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         if (DeleteConfirmation is not { } confirmation)
             return;
         DeleteConfirmation = null;
-        var item = confirmation.Item;
+        var item = confirmation.Item ?? Item;
         _host.Send("DeleteContent", new DeleteContentParameters
         {
             ContentType = item.ContentType,
@@ -804,6 +852,8 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     {
         var deletedIndex = _navigation.FindIndex(candidate => candidate.FilePath == item.FilePath);
         var remaining = _navigation.Where(candidate => candidate.FilePath != item.FilePath).ToList();
+        if (_rebuild is { } source)
+            _rebuild = next => source(next).Where(candidate => candidate.FilePath != item.FilePath).ToList();
         var replacement = deletedIndex >= 0 && deletedIndex < remaining.Count ? remaining[deletedIndex]
             : deletedIndex - 1 >= 0 && deletedIndex - 1 < remaining.Count ? remaining[deletedIndex - 1]
             : null;
@@ -932,6 +982,10 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private void NotifyNavigation()
     {
         OnPropertyChanged(nameof(Navigation));
+        OnPropertyChanged(nameof(ReviewRecording));
+        OnPropertyChanged(nameof(HighlightCount));
+        OnPropertyChanged(nameof(ShowReview));
+        OnPropertyChanged(nameof(ReviewLabel));
         OnPropertyChanged(nameof(CanNavigatePrevious));
         OnPropertyChanged(nameof(CanNavigateNext));
         OnPropertyChanged(nameof(ItemPosition));

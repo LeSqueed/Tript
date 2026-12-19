@@ -14,6 +14,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Serilog;
+using Tript.Desktop.Library;
 using Tript.Desktop.Player;
 using Tript.Desktop.Player.Model;
 using Tript.Desktop.Player.Mpv;
@@ -53,6 +54,7 @@ internal sealed class PlayerView : UserControl
     private readonly Button _sdr = TextButton("Create SDR version", "normal");
     private readonly TextBlock _sdrError = new() { Foreground = Brush.Parse("#f87171"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _automatic = TextButton("Create highlights", "normal");
+    private readonly Button _review = TextButton("Review highlights", "normal");
     private readonly DockPanel _header = new() { Margin = new Thickness(0, 0, 0, 12) };
 
     // Video
@@ -258,6 +260,7 @@ internal sealed class PlayerView : UserControl
         headerActions.Children.Add(_sdr);
         headerActions.Children.Add(_sdrError);
         headerActions.Children.Add(_automatic);
+        headerActions.Children.Add(_review);
         DockPanel.SetDock(back, Dock.Left);
         DockPanel.SetDock(headerActions, Dock.Right);
         _header.Children.Add(back);
@@ -410,6 +413,7 @@ internal sealed class PlayerView : UserControl
 
         _sdr.Click += (_, _) => _vm.ConvertToSdr();
         _automatic.Click += (_, _) => _vm.AutomaticClips();
+        _review.Click += (_, _) => _vm.ReviewSessionCommand.Execute(null);
         _titleEditor.LostFocus += (_, _) => _vm.CommitRename();
         _titleEditor.KeyDown += (_, e) =>
         {
@@ -510,6 +514,8 @@ internal sealed class PlayerView : UserControl
             _automatic.Content = vm.AutomaticClipsLabel;
             _automatic.IsEnabled = vm.AutomaticClipsEnabled;
             ToolTip.SetTip(_automatic, vm.AutomaticClipsTooltip);
+            _review.IsVisible = vm.ShowReview;
+            _review.Content = vm.ReviewLabel;
 
             _status.Text = vm.Status;
             _status.IsVisible = vm.Status is not null;
@@ -918,7 +924,7 @@ internal sealed class PlayerView : UserControl
         var skip = new CheckBox { Content = "Delete permanently (skip trash)", IsChecked = confirmation.SkipTrash };
         var cascade = new CheckBox { Content = confirmation.CascadeLabel, IsChecked = confirmation.DeleteLinked, IsVisible = confirmation.HasCascade };
         var cancel = TextButton("Cancel", "ghost");
-        var confirm = TextButton(confirmation.ConfirmLabel, "danger");
+        var confirm = TextButton(confirmation.ConfirmLabel, "danger-outline");
         skip.IsCheckedChanged += (_, _) => confirmation.SkipTrash = skip.IsChecked == true;
         cascade.IsCheckedChanged += (_, _) => confirmation.DeleteLinked = cascade.IsChecked == true;
         confirmation.PropertyChanged += (_, _) =>

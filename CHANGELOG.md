@@ -3,6 +3,16 @@
 All notable changes to Tript are recorded here. Versions before 0.1.0-alpha.10 were not tracked in
 this file; their notes are on the [GitHub releases page](https://github.com/LeSqueed/Tript/releases).
 
+## 1.2.5 (2026-12-19)
+
+### Performance
+
+- **Tript uses far less of your PC while it waits for a game.** Between recordings Tript kept
+  preparing video at your full recording size and frame rate, even with nothing to record. It now
+  idles at a tiny size and switches back the moment a recording starts, so it uses less than half
+  the CPU and almost no graphics card while it waits. Recordings look exactly as before; starting
+  one takes about a tenth of a second longer.
+
 ## 1.2.4 (2026-11-15)
 
 ### Fixes

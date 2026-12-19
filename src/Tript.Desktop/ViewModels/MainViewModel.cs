@@ -27,6 +27,7 @@ internal sealed partial class MainViewModel : ViewModelBase
     private readonly DispatcherTimer _clock;
     private readonly Dictionary<NavItemViewModel, ViewModelBase> _pages = [];
     private readonly NavItemViewModel _libraryNav;
+    private readonly NavItemViewModel _settingsNav;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPlayer), nameof(PlayerTitle))]
@@ -45,7 +46,7 @@ internal sealed partial class MainViewModel : ViewModelBase
         _libraryNav = AddPage("Library", "IconLibrary", Library);
         AddPage("Sessions", "IconSessions", new PlaceholderViewModel("Sessions", "M4"));
         AddPage("Streamer", "IconStreamer", new PlaceholderViewModel("Streamer", "M6"));
-        AddPage("Settings", "IconSettings", new PlaceholderViewModel("Settings", "M5"));
+        _settingsNav = AddPage("Settings", "IconSettings", new PlaceholderViewModel("Settings", "M5"));
         _currentPage = Library;
         _libraryNav.IsActive = true;
 
@@ -78,6 +79,8 @@ internal sealed partial class MainViewModel : ViewModelBase
         CurrentPage = new PlayerViewModel(card.Item, _backend.ResolveRecording(card.Item.FilePath), ShowLibrary);
 
     public void ShowLibrary() => Navigate(_libraryNav);
+
+    public void ShowSettings() => Navigate(_settingsNav);
 
     [RelayCommand]
     private void DismissError() => Error = null;

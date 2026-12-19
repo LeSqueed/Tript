@@ -2,17 +2,29 @@
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using Serilog;
 using Tript.App;
 using Tript.Desktop.Backend;
+using Tript.Desktop.Shell;
 using Tript.Desktop.Shots;
 using Tript.Desktop.ViewModels;
+using Tript.ShellServices;
 
 namespace Tript.Desktop;
 
 internal static class Program
 {
     internal const string ShotsArgument = "--shots";
+    internal const string ExitArgument = "--exit";
+
+    private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(90);
+
+    // Not Tript's own registrations until the cutover (M8): see ShellIdentity.DesktopPreview.
+    internal static readonly ShellIdentity Identity = ShellIdentity.DesktopPreview;
+
+    private static string AssetRoot => Path.Combine(AppContext.BaseDirectory, "assets");
 
     [STAThread]
     private static int Main(string[] args)
@@ -28,6 +40,9 @@ internal static class Program
             var rest = args.Where((_, index) => index != shotsIndex && index != shotsIndex + 1).ToArray();
             return ShotRunner.Run(args[shotsIndex + 1], rest);
         }
+
+        if (args.Contains(ExitArgument, StringComparer.Ordinal))
+            return SingleInstance.RequestExit(ExitWait) ? 0 : ShellExitCodes.ExitRequestTimedOut;
 
         // The native UI replaces the web one; --web-ui brings the servers back so the React UI can run
         // against the same host side by side.
@@ -48,6 +63,16 @@ internal static class Program
 
     private static int Run(AppOptions options)
     {
+        // Scoped by the executable path, as Tript.Shell's is, so a development build never reaches the
+        // installed app; at the cutover Tript.Desktop takes the installed path and with it the scope.
+        using var singleInstance = SingleInstance.TryAcquire();
+        if (singleInstance is null)
+            return 0;
+
+        // The dispatcher belongs to the thread that first touches it. The bridge posts from its reader
+        // thread as soon as the host broadcasts, which can be before Avalonia starts, so claim it here.
+        _ = Dispatcher.UIThread;
+
         BackendHost backend;
         try
         {
@@ -56,26 +81,37 @@ internal static class Program
         catch (Exception exception)
         {
             Log.Fatal(exception, "Tript.Desktop: the app host could not be built");
+            StartupFailureDialog.Report("Tript could not start.", exception.Message);
             return 1;
         }
 
+        DesktopShell? shell = null;
         var exitCode = 1;
         try
         {
             App.CreateMainViewModel = () => new MainViewModel(new BackendClient(backend));
-            exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime([]);
+            App.AttachShell = (lifetime, window, viewModel) =>
+            {
+                shell = new DesktopShell(backend.Host, singleInstance, Identity, lifetime, window, viewModel,
+                    AssetRoot);
+                shell.Start();
+            };
+            exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
         }
         catch (Exception exception)
         {
             Log.Fatal(exception, "Tript.Desktop: the window failed");
+            StartupFailureDialog.Report("Tript stopped unexpectedly.", exception.Message);
+            exitCode = 1;
         }
         finally
         {
+            shell?.Dispose();
             if (!backend.Stop())
             {
                 // Environment.Exit skips the finally that flushes the log.
                 AppLog.Shutdown();
-                Environment.Exit(1);
+                Environment.Exit(exitCode == ShellExitCodes.Restart ? ShellExitCodes.Restart : 1);
             }
         }
         return exitCode;

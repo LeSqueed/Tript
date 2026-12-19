@@ -25,6 +25,9 @@ internal sealed class BackendHost : IDisposable
 
     public BackendBridge Bridge { get; }
 
+    // The shell duties (tray, hotkeys, notifications, pickers) talk to the host directly, as Tript.Shell does.
+    internal AppHost Host => _host;
+
     public ThumbnailStore Thumbnails => _host.Thumbnails;
 
     public string RecordingRoot => _host.EffectiveRoot;

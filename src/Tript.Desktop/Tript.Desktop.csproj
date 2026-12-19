@@ -23,9 +23,16 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="../Tript.Web/public/tript.ico" Link="Assets/tript.ico" />
+    <!-- Files the shell services open by path: the tray icon, the toast/notification image and the
+         notification sounds (Tript.Shell reads the same files from the web root). -->
+    <None Include="../Tript.Web/public/tript.ico;../Tript.Web/public/tript.png" LinkBase="assets"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="../Tript.Web/public/sounds/*.wav" LinkBase="assets/sounds"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Tript.App/Tript.App.csproj" />
+    <ProjectReference Include="../Tript.ShellServices/Tript.ShellServices.csproj" />
   </ItemGroup>
   <!-- libmpv is a native dependency like the OBS runtime: on Windows it is fetched into third_party/
        (a build cache) and copied beside the binary; on Linux it comes from the system (libmpv2).

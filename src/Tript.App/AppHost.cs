@@ -291,6 +291,9 @@ internal sealed partial class AppHost : IDisposable
             _ui.Start();
             _audioLevels.Start();
 
+            // Startup leaves the canvas at the recording size; nothing captures until a game starts.
+            IdleCanvasIfUnused();
+
             PurgeExpiredTrash();
             _trashPurgeTimer = new Timer(_ => _maintenance.Run("trash purge", PurgeExpiredTrash), null,
                 TrashPurgeInterval, TrashPurgeInterval);

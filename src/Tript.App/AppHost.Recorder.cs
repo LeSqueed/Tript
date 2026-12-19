@@ -131,6 +131,10 @@ internal sealed partial class AppHost
             if (!HasRoomToStartRecording(resolved.Mode))
                 return StartRecordingResult.InsufficientStorage;
 
+            // Before the hold is released, so the canvas does not idle between the two.
+            if (!ClaimCanvasForRecording())
+                return StartRecordingResult.RecorderRefused;
+
             SetCaptureHoldLocked(false);
 
             sessionPath = BuildSessionPath(effectiveGameId, resolved.Mode.RecordsSession());
@@ -223,6 +227,7 @@ internal sealed partial class AppHost
                 {
                     Interlocked.CompareExchange(ref _recordingProcessOwner, null, processOwner);
                     SetBackgroundWorkSuspendedForRecording(false);
+                    ReleaseCanvasClaim();
                 }
             }
         }
@@ -286,6 +291,7 @@ internal sealed partial class AppHost
             {
                 Interlocked.CompareExchange(ref _recordingProcessOwner, null, processOwner);
                 SetBackgroundWorkSuspendedForRecording(false);
+                ReleaseCanvasClaim();
             }
         }
     }
@@ -525,6 +531,7 @@ internal sealed partial class AppHost
         Volatile.Write(ref _recordingProcessOwner, null);
 
         SetCaptureHoldLocked(CaptureHoldWanted());
+        ReleaseCanvasClaim();
 
         PushState(recording: false, null);
         if (stoppedMode is RecordingMode.ReplayBufferOnly)
@@ -824,17 +831,27 @@ internal sealed partial class AppHost
         try
         {
             if (held)
+            {
+                // A failed restore is logged there; sharing at the idle rate beats not sharing.
+                RestoreRecordingCanvas();
                 _recorderSession!.PlaceSourceOnChannel();
+            }
             else if (_recorderSession is not null && _recorder?.Snapshot.State == RecorderState.Idle)
+            {
                 _recorderSession.ClearSourceFromChannel();
+            }
         }
         catch (Exception exception) when (exception is ObsException or ObjectDisposedException
                                              or EntryPointNotFoundException)
         {
             _captureHeldForSharing = false;
             Log.Warning(exception, "AppHost: the capture could not be held open for sharing.");
+            IdleCanvasIfUnused();
             return;
         }
+
+        if (!held)
+            IdleCanvasIfUnused();
 
         SyncStreamShareCapture();
     }

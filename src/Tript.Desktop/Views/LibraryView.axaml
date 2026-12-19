@@ -1,0 +1,116 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- LibraryView.tsx: toolbar, Recent sessions, Latest. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="CardTemplate" x:DataType="vm:ContentCardViewModel">
+      <Button Classes="card" Classes.missing="{Binding HighlightsOnly}" Command="{Binding OpenCommand}"
+              ToolTip.Tip="{Binding Title}">
+        <views:AspectPanel>
+          <Border Background="{StaticResource PanelRaisedBrush}" />
+          <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+          <Viewbox Width="22" Height="22" IsVisible="{Binding ShowPlaceholder}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40">
+            <Canvas Width="24" Height="24">
+              <Path Data="{StaticResource IconPlay}" Fill="{StaticResource MutedBrush}" />
+            </Canvas>
+          </Viewbox>
+          <Border VerticalAlignment="Bottom" Padding="12,42,12,11">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0" Color="#0006090D" />
+                <GradientStop Offset="1" Color="#EB06090D" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel Spacing="8" Margin="0,0,48,0">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" LineHeight="19"
+                         Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+              <ItemsControl ItemsSource="{Binding Chips}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:Chip">
+                    <Border Classes="pill" Classes.accent="{Binding Accent}">
+                      <TextBlock Text="{Binding Text}" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Classes="duration" IsVisible="{Binding HasDuration}">
+            <TextBlock Text="{Binding Duration}" />
+          </Border>
+        </views:AspectPanel>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="20,20,20,32" Spacing="20" MaxWidth="1500">
+      <!-- .library-toolbar -->
+      <Border Classes="panel" Padding="12">
+        <WrapPanel ItemSpacing="12" LineSpacing="12" VerticalAlignment="Bottom">
+          <Border Classes="segmented" VerticalAlignment="Bottom">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton Classes="segment" GroupName="show" Content="All" IsChecked="{Binding FilterAll}" />
+              <RadioButton Classes="segment" GroupName="show" Content="Sessions" IsChecked="{Binding FilterSessions}" />
+              <RadioButton Classes="segment" GroupName="show" Content="Clips" IsChecked="{Binding FilterClips}" />
+              <RadioButton Classes="segment" GroupName="show" Content="Highlights" IsChecked="{Binding FilterHighlights}" />
+            </StackPanel>
+          </Border>
+          <StackPanel>
+            <TextBlock Classes="field-label" Text="Search" />
+            <TextBox Width="420" PlaceholderText="Title or game" Text="{Binding Search}" />
+          </StackPanel>
+        </WrapPanel>
+      </Border>
+
+      <DockPanel>
+        <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Summary}" />
+      </DockPanel>
+
+      <TextBlock IsVisible="{Binding !Loaded}" Classes="muted" Text="Loading your archive…" />
+      <TextBlock IsVisible="{Binding IsEmpty}" Classes="muted" Text="Nothing recorded yet." />
+
+      <!-- .library-recent -->
+      <Border Classes="panel" Padding="18" IsVisible="{Binding HasRecent}">
+        <StackPanel Spacing="14">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding RecentKicker}" />
+            <TextBlock Classes="h2" Text="Recent sessions" />
+          </DockPanel>
+          <ItemsControl ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource CardTemplate}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <views:GapGrid Columns="3" Gap="18" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="14" IsVisible="{Binding HasLatest}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding LatestKicker}" />
+          <TextBlock Classes="h2" Text="Latest" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Latest}" ItemTemplate="{StaticResource CardTemplate}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <views:GapGrid MinColumnWidth="270" Gap="18" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

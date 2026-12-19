@@ -1,0 +1,86 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- The window's content: top bar (brand, nav, recorder bar) over the current page. Split from
+     MainWindow so the shots mode can render it without a native window. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views"
+             x:Class="Tript.Desktop.Views.ShellView"
+             x:DataType="vm:MainViewModel"
+             Background="{StaticResource Base100Brush}"
+             Foreground="{StaticResource BaseContentBrush}"
+             FontSize="{StaticResource TextBody}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" MinHeight="52" Padding="20,8" Background="{StaticResource Base100Brush}"
+            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Viewbox Width="24" Height="24">
+            <Canvas Width="64" Height="64">
+              <Path Data="{StaticResource BrandViewfinder}" Stroke="{StaticResource CyberSecondaryBrush}"
+                    StrokeThickness="5" StrokeLineCap="Round" />
+              <Path Data="{StaticResource BrandCrosshair}" Stroke="{StaticResource AccentBrush}"
+                    StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
+              <Path Data="{StaticResource BrandAxis}" Stroke="{StaticResource CyberSecondaryBrush}"
+                    StrokeThickness="4" StrokeLineCap="Round" Opacity="0.78" />
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="Tript" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ItemsControl Grid.Column="1" Margin="46,0,0,0" ItemsSource="{Binding Navigation}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItemViewModel">
+              <Button Classes="nav" Classes.active="{Binding IsActive}" Command="{Binding SelectCommand}"
+                      ToolTip.Tip="{Binding Title}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Viewbox Width="20" Height="20">
+                    <Canvas Width="24" Height="24">
+                      <Path Classes="glyph" Data="{Binding Glyph, Converter={x:Static views:ResourceKeyConverter.Instance}}"
+/>
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Grid.Column="2" Margin="20,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" Text="{Binding PlayerTitle}" IsVisible="{Binding IsPlayer}" />
+
+        <!-- RecorderBar.tsx -->
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                    DataContext="{Binding RecorderBar}" x:DataType="vm:RecorderBarViewModel">
+          <TextBlock Classes="muted" VerticalAlignment="Center" IsVisible="{Binding HasDetectedGame}"
+                     Text="{Binding DetectedGame, StringFormat='Detected: {0}'}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Recording}" VerticalAlignment="Center">
+            <Ellipse Width="10" Height="10" Fill="{StaticResource ErrorBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding RecordingLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Elapsed}" Classes="muted" VerticalAlignment="Center"
+                       FontFeatures="+tnum" />
+          </StackPanel>
+          <Button Content="Record" IsVisible="{Binding Idle}" Command="{Binding StartCommand}" />
+          <Button Content="Stop" Classes="danger" IsVisible="{Binding Recording}" Command="{Binding StopCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Top" IsVisible="{Binding HasError}" Background="#26f87171"
+            BorderBrush="{StaticResource ErrorBrush}" BorderThickness="0,0,0,1" Padding="20,8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="ghost" Content="Dismiss" Command="{Binding DismissErrorCommand}" />
+        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <ContentControl Content="{Binding CurrentPage}" />
+  </DockPanel>
+</UserControl>

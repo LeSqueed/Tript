@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- Mirrors src/Tript.Web/src/theme/theme.css; change both together. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="AccentColor">#f08a72</Color>
+  <Color x:Key="AccentContentColor">#25110d</Color>
+  <Color x:Key="PrimaryColor">#1b1d24</Color>
+  <Color x:Key="PrimaryContentColor">#ffffff</Color>
+  <Color x:Key="Base100Color">#101116</Color>
+  <Color x:Key="Base200Color">#181a21</Color>
+  <Color x:Key="Base300Color">#22252e</Color>
+  <Color x:Key="NeutralColor">#15171d</Color>
+  <Color x:Key="BaseContentColor">#eee9e4</Color>
+  <Color x:Key="CyberSecondaryColor">#a79be3</Color>
+  <Color x:Key="NavHoverColor">#171920</Color>
+  <Color x:Key="PanelColor">#17191f</Color>
+  <Color x:Key="PanelRaisedColor">#1d2028</Color>
+  <Color x:Key="LineColor">#292c35</Color>
+  <Color x:Key="AccentSoftColor">#1Ff08a72</Color>
+  <Color x:Key="AccentLineColor">#57f08a72</Color>
+  <Color x:Key="MutedColor">#777b87</Color>
+  <Color x:Key="MutedStrongColor">#b4b1b0</Color>
+  <Color x:Key="InfoColor">#4aa8ff</Color>
+  <Color x:Key="SuccessColor">#36d399</Color>
+  <Color x:Key="WarningColor">#f0b429</Color>
+  <Color x:Key="ErrorColor">#f87171</Color>
+
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentContentBrush" Color="{StaticResource AccentContentColor}" />
+  <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
+  <SolidColorBrush x:Key="PrimaryContentBrush" Color="{StaticResource PrimaryContentColor}" />
+  <SolidColorBrush x:Key="Base100Brush" Color="{StaticResource Base100Color}" />
+  <SolidColorBrush x:Key="Base200Brush" Color="{StaticResource Base200Color}" />
+  <SolidColorBrush x:Key="Base300Brush" Color="{StaticResource Base300Color}" />
+  <SolidColorBrush x:Key="NeutralBrush" Color="{StaticResource NeutralColor}" />
+  <SolidColorBrush x:Key="BaseContentBrush" Color="{StaticResource BaseContentColor}" />
+  <SolidColorBrush x:Key="CyberSecondaryBrush" Color="{StaticResource CyberSecondaryColor}" />
+  <SolidColorBrush x:Key="NavHoverBrush" Color="{StaticResource NavHoverColor}" />
+  <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
+  <SolidColorBrush x:Key="PanelRaisedBrush" Color="{StaticResource PanelRaisedColor}" />
+  <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
+  <SolidColorBrush x:Key="AccentLineBrush" Color="{StaticResource AccentLineColor}" />
+  <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+  <SolidColorBrush x:Key="MutedStrongBrush" Color="{StaticResource MutedStrongColor}" />
+  <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+
+  <CornerRadius x:Key="Radius">6</CornerRadius>
+  <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+  <CornerRadius x:Key="RadiusPanel">10</CornerRadius>
+  <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+  <x:Double x:Key="Space1">4</x:Double>
+  <x:Double x:Key="Space2">8</x:Double>
+  <x:Double x:Key="Space3">12</x:Double>
+  <x:Double x:Key="Space4">16</x:Double>
+  <x:Double x:Key="Space5">24</x:Double>
+  <x:Double x:Key="Space6">32</x:Double>
+
+  <x:Double x:Key="TextH1">19</x:Double>
+  <x:Double x:Key="TextH2">15</x:Double>
+  <x:Double x:Key="TextBody">14</x:Double>
+  <FontFamily x:Key="SansFont">Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif</FontFamily>
+</ResourceDictionary>

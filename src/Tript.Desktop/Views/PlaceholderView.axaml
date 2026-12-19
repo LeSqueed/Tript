@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             x:Class="Tript.Desktop.Views.PlaceholderView"
+             x:DataType="vm:PlaceholderViewModel">
+  <Border Classes="panel" Padding="24" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="8">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <TextBlock Classes="muted" Text="{Binding Message}" />
+    </StackPanel>
+  </Border>
+</UserControl>

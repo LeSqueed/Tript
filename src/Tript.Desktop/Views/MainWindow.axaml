@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tript.Desktop.ViewModels"
+        xmlns:views="using:Tript.Desktop.Views"
+        x:Class="Tript.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Tript"
+        Icon="avares://Tript.Desktop/Assets/tript.ico"
+        Width="1440" Height="900" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Base100Brush}">
+  <views:ShellView />
+</Window>

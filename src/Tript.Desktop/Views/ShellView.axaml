@@ -13,6 +13,7 @@
              FontSize="{StaticResource TextBody}">
   <DockPanel>
     <Border DockPanel.Dock="Top" MinHeight="52" Padding="20,8" Background="{StaticResource Base100Brush}"
+            IsVisible="{Binding !IsFullscreen}"
             BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -59,6 +60,9 @@
         <!-- RecorderBar.tsx -->
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
                     DataContext="{Binding RecorderBar}" x:DataType="vm:RecorderBarViewModel">
+          <TextBlock Classes="muted" VerticalAlignment="Center"
+                     Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel}"
+                     IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="muted" VerticalAlignment="Center" IsVisible="{Binding HasDetectedGame}"
                      Text="{Binding DetectedGame, StringFormat='Detected: {0}'}" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Recording}" VerticalAlignment="Center">
@@ -78,6 +82,22 @@
       <DockPanel>
         <Button DockPanel.Dock="Right" Classes="ghost" Content="Dismiss" Command="{Binding DismissErrorCommand}" />
         <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- Interim clip-job notice until the toast host (M4): "Created …" with View, or the failure. -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding HasNotice}" Background="{StaticResource PanelRaisedBrush}"
+            Classes.error="{Binding NoticeIsError}"
+            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="ghost" Content="Dismiss" Command="{Binding DismissNoticeCommand}" />
+        <Button DockPanel.Dock="Right" Content="View" IsVisible="{Binding NoticeHasView}"
+                Command="{Binding ViewNoticeCommand}" Margin="0,0,8,0" />
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding NoticeText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NoticeNote}" Classes="muted" TextWrapping="Wrap"
+                     IsVisible="{Binding NoticeNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
       </DockPanel>
     </Border>
 

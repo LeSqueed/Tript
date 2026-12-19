@@ -19,6 +19,8 @@ internal sealed record ContentMessage(List<ContentItem>? Content);
 
 internal sealed record MessageText(string? Message);
 
+internal sealed record ImportProgressMessage(string? Id, string? Status, ContentItem? Content, string? Error);
+
 internal static class Messages
 {
     public static T? Read<T>(JsonElement content) where T : class

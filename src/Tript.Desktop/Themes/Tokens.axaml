@@ -65,4 +65,12 @@
   <x:Double x:Key="TextH2">15</x:Double>
   <x:Double x:Key="TextBody">14</x:Double>
   <FontFamily x:Key="SansFont">Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif</FontFamily>
+  <!-- Fluent's accent (sliders, checks, radios) follows Tript's, not the Windows accent. -->
+  <Color x:Key="SystemAccentColor">#f08a72</Color>
+  <Color x:Key="SystemAccentColorDark1">#e07a62</Color>
+  <Color x:Key="SystemAccentColorDark2">#c86a54</Color>
+  <Color x:Key="SystemAccentColorDark3">#a85846</Color>
+  <Color x:Key="SystemAccentColorLight1">#f49d88</Color>
+  <Color x:Key="SystemAccentColorLight2">#f7b09f</Color>
+  <Color x:Key="SystemAccentColorLight3">#fac4b7</Color>
 </ResourceDictionary>

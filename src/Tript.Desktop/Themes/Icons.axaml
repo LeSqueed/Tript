@@ -10,6 +10,18 @@
   <StreamGeometry x:Key="IconPlay">M8 5.4V18.6L18.5 12Z</StreamGeometry>
   <StreamGeometry x:Key="IconBack">M14.5 6.5L9 12L14.5 17.5</StreamGeometry>
   <StreamGeometry x:Key="IconClose">M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5</StreamGeometry>
+  <!-- Player glyphs. *Solid keys are filled, the rest stroked. -->
+  <StreamGeometry x:Key="IconPauseSolid">M8 5H9.4A1 1 0 0 1 10.4 6V18A1 1 0 0 1 9.4 19H8A1 1 0 0 1 7 18V6A1 1 0 0 1 8 5Z M14.6 5H16A1 1 0 0 1 17 6V18A1 1 0 0 1 16 19H14.6A1 1 0 0 1 13.6 18V6A1 1 0 0 1 14.6 5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSpeakerSolid">M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconVolume">M15.8 9.2A4 4 0 0 1 15.8 14.8 M18.4 6.6A7.6 7.6 0 0 1 18.4 17.4</StreamGeometry>
+  <StreamGeometry x:Key="IconVolumeOff">M16 9.5L21 14.5M21 9.5L16 14.5</StreamGeometry>
+  <StreamGeometry x:Key="IconFullscreen">M8.5 3.5H5.5A2 2 0 0 0 3.5 5.5V8.5M15.5 3.5H18.5A2 2 0 0 1 20.5 5.5V8.5M8.5 20.5H5.5A2 2 0 0 1 3.5 18.5V15.5M15.5 20.5H18.5A2 2 0 0 0 20.5 18.5V15.5</StreamGeometry>
+  <StreamGeometry x:Key="IconStar">M12 3.6L14.6 8.9L20.4 9.75L16.2 13.85L17.2 19.65L12 16.9L6.8 19.65L7.8 13.85L3.6 9.75L9.4 8.9Z</StreamGeometry>
+  <StreamGeometry x:Key="IconTrash">M4.5 6.5H19.5M9.5 3.5H14.5M6.5 6.5L7.4 19.6H16.6L17.5 6.5 M10 10.5V16M14 10.5V16</StreamGeometry>
+  <StreamGeometry x:Key="IconChevronLeft">M14.5 6.5L9 12L14.5 17.5</StreamGeometry>
+  <StreamGeometry x:Key="IconChevronRight">M9.5 6.5L15 12L9.5 17.5</StreamGeometry>
+  <StreamGeometry x:Key="IconPencil">M4 20L8.2 19L18.8 8.4A2.1 2.1 0 0 0 15.8 5.4L5.2 16Z M13.8 7.4L16.8 10.4M4 20H9</StreamGeometry>
+  <StreamGeometry x:Key="IconFolder">M3.5 7.5V17.5A2 2 0 0 0 5.5 19.5H18.5A2 2 0 0 0 20.5 17.5V9.5A2 2 0 0 0 18.5 7.5H11.5L9.5 4.5H5.5A2 2 0 0 0 3.5 6.5Z</StreamGeometry>
   <!-- TripwireMark.tsx, 64x64. -->
   <StreamGeometry x:Key="BrandViewfinder">M18 25V18H25M39 18H46V25M46 39V46H39M25 46H18V39</StreamGeometry>
   <StreamGeometry x:Key="BrandCrosshair">M25 32H39M32 25V39</StreamGeometry>

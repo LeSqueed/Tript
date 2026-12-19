@@ -5,7 +5,9 @@ using System.Text.Json;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Tript.App;
 using Tript.Desktop.Backend;
+using Tript.Desktop.Player.Model;
 
 namespace Tript.Desktop.ViewModels;
 
@@ -21,7 +23,7 @@ internal interface IBackendClient
     string? ResolveRecording(string wirePath);
 }
 
-internal sealed partial class MainViewModel : ViewModelBase
+internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost
 {
     private readonly IBackendClient _backend;
     private readonly DispatcherTimer _clock;
@@ -37,10 +39,22 @@ internal sealed partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? _error;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private ClipJobResult? _notice;
+
+    [ObservableProperty]
+    private string? _playerTitle;
+
+    [ObservableProperty]
+    private bool _isFullscreen;
+
     public MainViewModel(IBackendClient backend)
     {
         _backend = backend;
         RecorderBar = new RecorderBarViewModel((method, parameters) => _backend.Send(method, parameters));
+        ClipJobs = new ClipJobQueue((method, parameters) => _backend.Send(method, parameters), OnClipFinished);
+        ClipJobs.CountChanged += () => OnPropertyChanged(nameof(ClipJobLabel));
         Library = new LibraryViewModel(_backend.LoadThumbnailAsync, OpenPlayer);
 
         _libraryNav = AddPage("Library", "IconLibrary", Library);
@@ -64,19 +78,71 @@ internal sealed partial class MainViewModel : ViewModelBase
 
     public bool IsPlayer => CurrentPage is PlayerViewModel;
 
-    public string? PlayerTitle => (CurrentPage as PlayerViewModel)?.Title;
-
     public bool HasError => Error is not null;
+
+    public HostPreferences Preferences { get; } = new();
+
+    public ClipJobQueue ClipJobs { get; }
+
+    // RecorderBar.tsx's clip-job chip.
+    public string? ClipJobLabel => ClipJobs.Count switch
+    {
+        0 => null,
+        1 => "Creating clip",
+        var count => $"Creating {count} clips",
+    };
+
+    public bool HasNotice => Notice is not null;
+
+    public string? NoticeText => Notice is { } notice
+        ? notice.Item is not null ? $"Created \"{notice.Title}\"." : $"Creating \"{notice.Title}\" failed."
+        : null;
+
+    public string? NoticeNote => Notice?.Error;
+
+    public bool NoticeHasView => Notice?.Item is not null;
+
+    public bool NoticeIsError => Notice is { Item: null };
+
+    public ThumbnailLoader Thumbnails => _backend.LoadThumbnailAsync;
 
     // The handshake a React client sends on connect, then the library listing it asks for.
     public void Connect()
     {
         _backend.Send("NewConnection");
         _backend.Send("ListContent");
+        _backend.Send("ListTrash");
     }
 
-    public void OpenPlayer(ContentCardViewModel card) =>
-        CurrentPage = new PlayerViewModel(card.Item, _backend.ResolveRecording(card.Item.FilePath), ShowLibrary);
+    // useAppNavigation.openInPlayer from the library: a recording without its own video plays as its
+    // session's playlist; anything else steps through the library's current results.
+    public void OpenPlayer(ContentCardViewModel card)
+    {
+        var item = card.Item;
+        var navigation = LibraryViewModel.LacksMainVideoOf(item)
+            ? LibraryViewModel.SessionPlaylist(item, Library.Items)
+            : Library.Results;
+        var requested = navigation.FirstOrDefault(candidate => candidate.FilePath == item.FilePath) ?? navigation.FirstOrDefault();
+        if (requested is null)
+            return;
+        ShowPlayer(new PlayerViewModel(this, requested, navigation, Library.Items));
+    }
+
+    public void Send(string method, object? parameters = null) => _backend.Send(method, parameters);
+
+    public string? ResolveRecording(string wirePath) => _backend.ResolveRecording(wirePath);
+
+    public void EnqueueClip(CreateClipParameters parameters) => ClipJobs.Enqueue(parameters);
+
+    public void LeavePlayer()
+    {
+        if (CurrentPage is PlayerViewModel)
+            ShowLibrary();
+    }
+
+    public void ItemShown(ContentItem item) => PlayerTitle = ContentPresentation.Label(item);
+
+    public void SetFullscreen(bool fullscreen) => IsFullscreen = fullscreen;
 
     public void ShowLibrary() => Navigate(_libraryNav);
 
@@ -84,6 +150,52 @@ internal sealed partial class MainViewModel : ViewModelBase
 
     [RelayCommand]
     private void DismissError() => Error = null;
+
+    [RelayCommand]
+    private void DismissNotice() => Notice = null;
+
+    // The clip-created toast's View: open the new clip, in the playing player when there is one.
+    [RelayCommand]
+    private void ViewNotice()
+    {
+        if (Notice?.Item is not { } clip)
+            return;
+        Notice = null;
+        var fresh = Library.Items.FirstOrDefault(candidate => candidate.FilePath == clip.FilePath) ?? clip;
+        if (CurrentPage is PlayerViewModel player)
+            player.Adopt(fresh);
+        else
+            ShowPlayer(new PlayerViewModel(this, fresh, Library.Results, Library.Items));
+    }
+
+    partial void OnNoticeChanged(ClipJobResult? value)
+    {
+        OnPropertyChanged(nameof(NoticeText));
+        OnPropertyChanged(nameof(NoticeNote));
+        OnPropertyChanged(nameof(NoticeHasView));
+        OnPropertyChanged(nameof(NoticeIsError));
+    }
+
+    partial void OnCurrentPageChanged(ViewModelBase? oldValue, ViewModelBase newValue)
+    {
+        if (oldValue is PlayerViewModel player && !ReferenceEquals(oldValue, newValue))
+            player.Dispose();
+        if (newValue is not PlayerViewModel)
+        {
+            PlayerTitle = null;
+            IsFullscreen = false;
+        }
+    }
+
+    private void ShowPlayer(PlayerViewModel player)
+    {
+        foreach (var nav in Navigation)
+            nav.IsActive = nav == _libraryNav;
+        CurrentPage = player;
+        PlayerTitle = player.Title;
+    }
+
+    private void OnClipFinished(ClipJobResult result) => Notice = result;
 
     private NavItemViewModel AddPage(string title, string glyph, ViewModelBase page)
     {
@@ -106,9 +218,24 @@ internal sealed partial class MainViewModel : ViewModelBase
         {
             case "state" when Messages.Read<StateMessage>(content)?.State is { } state:
                 RecorderBar.Apply(state);
+                Preferences.ApplyState(content);
                 break;
             case "content" when Messages.Read<ContentMessage>(content) is { } message:
                 Library.SetContent(message.Content ?? []);
+                (CurrentPage as PlayerViewModel)?.ApplyContent(Library.Items);
+                break;
+            case "settings":
+                Preferences.ApplySettings(content);
+                break;
+            case "trash":
+                Preferences.ApplyTrash(content);
+                break;
+            case "windowVisibility":
+                Preferences.ApplyWindowVisibility(content);
+                break;
+            case "importProgress" when Messages.Read<ImportProgressMessage>(content) is { } progress:
+                (CurrentPage as PlayerViewModel)?.ApplyImportProgress(progress.Id, progress.Status, progress.Error);
+                ClipJobs.ApplyImportProgress(progress.Id, progress.Status, progress.Content, progress.Error);
                 break;
             case "error" when Messages.Read<MessageText>(content)?.Message is { Length: > 0 } message:
                 Error = message;

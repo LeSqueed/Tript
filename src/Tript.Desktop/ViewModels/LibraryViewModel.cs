@@ -52,6 +52,11 @@ internal sealed partial class LibraryViewModel : ViewModelBase
 
     public ObservableCollection<ContentCardViewModel> Recent { get; } = [];
 
+    // Every item the current filters match, newest first: what the player steps through.
+    public IReadOnlyList<ContentItem> Results { get; private set; } = [];
+
+    public IReadOnlyList<ContentItem> Items => _items;
+
     public ObservableCollection<ContentCardViewModel> Latest { get; } = [];
 
     public bool HasRecent => Recent.Count > 0;
@@ -105,7 +110,8 @@ internal sealed partial class LibraryViewModel : ViewModelBase
             .GroupBy(clip => SourceOf(clip, recordings)?.FilePath ?? string.Empty)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
 
-        var visible = Newest(_items.Where(Matches));
+        var visible = Newest(_items.Where(Matches)).ToList();
+        Results = visible;
         var unfiltered = Filter == LibraryFilter.All && Search.Trim().Length == 0;
         var recent = unfiltered
             ? Newest(recordings).Take(RecentCount).ToList()
@@ -190,6 +196,21 @@ internal sealed partial class LibraryViewModel : ViewModelBase
     private static IEnumerable<ContentItem> Newest(IEnumerable<ContentItem> items) =>
         items.OrderByDescending(item => ContentPresentation.Date(item) ?? 0)
             .ThenBy(item => ContentPresentation.Label(item), StringComparer.CurrentCulture);
+
+    // libraryModel.sessionPlaylist: the recording (when it has a playable video) and then its clips in
+    // timeline order.
+    public static List<ContentItem> SessionPlaylist(ContentItem recording, IReadOnlyList<ContentItem> candidates)
+    {
+        var children = candidates
+            .Where(item => ContentPresentation.IsClip(item) && SourceOf(item, [recording]) is not null)
+            .OrderBy(item => item.ClipStartTime ?? double.PositiveInfinity)
+            .ThenBy(item => ContentPresentation.Label(item), StringComparer.CurrentCulture)
+            .ToList();
+        var playableMain = recording.VideoMissing != true && recording.HighlightsOnly != true && recording.Recording != true;
+        return playableMain ? [recording, .. children] : children;
+    }
+
+    public static bool LacksMainVideoOf(ContentItem item) => LacksMainVideo(item);
 
     // Mirrors sourceOf in libraryModel.ts: the recorded link first, else the longest file-name prefix.
     private static ContentItem? SourceOf(ContentItem clip, IReadOnlyList<ContentItem> recordings)

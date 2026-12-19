@@ -3,42 +3,17 @@
 
 using Photino.NET;
 using Tript.App;
+using Tript.ShellServices;
 
 namespace Tript.Shell;
 
 internal static class NativePickers
 {
-    internal static string? PickRecordingFolder(PhotinoWindow window, AppHost host)
-    {
-        var configured = host.SettingsStore.Load().Recording.OutputDirectory;
-        var defaultPath = string.IsNullOrWhiteSpace(configured)
-            ? Tript.Settings.RecordingLocations.DefaultDirectory()
-            : configured;
+    internal static string? PickRecordingFolder(PhotinoWindow window, AppHost host) =>
+        PickFolder(window, PickerLocations.RecordingFolderTitle, PickerLocations.RecordingFolder(host));
 
-        return PickFolder(window, "Select recordings folder", ExistingFolderOrParent(defaultPath));
-    }
-
-    internal static string? PickTrainingFolder(PhotinoWindow window)
-    {
-        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        if (string.IsNullOrWhiteSpace(documents))
-            documents = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return PickFolder(window, "Select training data folder",
-            ExistingFolderOrParent(Path.Combine(documents, "Tript", "training")));
-    }
-
-    private static string ExistingFolderOrParent(string path)
-    {
-        var candidate = Path.GetFullPath(path);
-        while (!Directory.Exists(candidate))
-        {
-            var parent = Directory.GetParent(candidate)?.FullName;
-            if (parent is null || string.Equals(parent, candidate, StringComparison.OrdinalIgnoreCase))
-                return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            candidate = parent;
-        }
-        return candidate;
-    }
+    internal static string? PickTrainingFolder(PhotinoWindow window) =>
+        PickFolder(window, PickerLocations.TrainingFolderTitle, PickerLocations.TrainingFolder());
 
     private static string? PickFolder(PhotinoWindow window, string title, string defaultPath)
     {
@@ -71,8 +46,7 @@ internal static class NativePickers
         {
             try
             {
-                var picked = window.ShowOpenFile("Select game executable",
-                    ExistingFolderOrParent(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
+                var picked = window.ShowOpenFile(PickerLocations.ExecutableTitle, PickerLocations.Executable(),
                     multiSelect: false);
                 if (picked.Length > 0)
                     result = picked[0];

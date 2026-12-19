@@ -76,7 +76,7 @@ internal sealed class ShellWindow : IDisposable
         _terminationSignals = TerminationSignals.Register(() => StopRecordingThenExit("a termination signal"));
 
         _hotkeys = CreateHotkeys();
-        _linuxNotifications = OperatingSystem.IsLinux() ? new LinuxShellNotifications(_host) : null;
+        _linuxNotifications = OperatingSystem.IsLinux() ? new LinuxShellNotifications(_host, _host.Options.WebRoot) : null;
         _hotkeys?.ApplyBindings(SettingsResolver.ResolveEffectiveHotkeys(_host.SettingsStore.Load()));
         _host.SettingsChanged += settings =>
         {

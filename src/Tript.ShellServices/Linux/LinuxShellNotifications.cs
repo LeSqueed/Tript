@@ -9,16 +9,19 @@ namespace Tript.ShellServices.Linux;
 internal sealed class LinuxShellNotifications : IDisposable
 {
     private readonly AppHost _host;
+    private readonly string _assetRoot;
     private readonly string? _iconPath;
     private volatile LinuxNotifications? _notifications;
     private volatile LinuxSoundPlayer? _sounds;
     private volatile bool _windowFocused;
     private volatile bool _disposed;
 
-    internal LinuxShellNotifications(AppHost host)
+    // assetRoot holds tript.png and sounds/: the web root for Tript.Shell, the binary's assets for Tript.Desktop.
+    internal LinuxShellNotifications(AppHost host, string assetRoot)
     {
         _host = host;
-        var icon = Path.GetFullPath(Path.Combine(host.Options.WebRoot, "tript.png"));
+        _assetRoot = assetRoot;
+        var icon = Path.GetFullPath(Path.Combine(assetRoot, "tript.png"));
         _iconPath = File.Exists(icon) ? icon : null;
         ThreadPool.QueueUserWorkItem(_ => Start());
     }
@@ -36,7 +39,7 @@ internal sealed class LinuxShellNotifications : IDisposable
         {
             if (plan.Notify)
                 notifications!.Show(title, body, _iconPath);
-            if (plan.PlaySound && NotificationSoundFiles.PathFor(kind, _host.Options.WebRoot) is { } sound)
+            if (plan.PlaySound && NotificationSoundFiles.PathFor(kind, _assetRoot) is { } sound)
                 sounds!.Play(sound);
         }
         catch (Exception exception)

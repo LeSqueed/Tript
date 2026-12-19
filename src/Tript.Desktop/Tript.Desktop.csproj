@@ -31,6 +31,11 @@
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Tript.Desktop.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Tript.App/Tript.App.csproj" />
     <ProjectReference Include="../Tript.ShellServices/Tript.ShellServices.csproj" />
   </ItemGroup>

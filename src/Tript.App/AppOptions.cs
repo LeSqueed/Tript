@@ -35,9 +35,15 @@ internal sealed class AppOptions
 
     public bool VerboseLog { get; init; }
 
+    // Serves the React UI, the content server and the control socket. The native front end turns it
+    // off and asks for it back with --web-ui; Tript.App and Tript.Shell keep it on.
+    public bool WebUi { get; init; } = true;
+
     public static AppOptions? Parse(string[] args) => Parse(args, Console.Error);
 
-    internal static AppOptions? Parse(string[] args, TextWriter errors)
+    internal static AppOptions? Parse(string[] args, TextWriter errors) => Parse(args, errors, webUiByDefault: true);
+
+    internal static AppOptions? Parse(string[] args, TextWriter errors, bool webUiByDefault)
     {
         string contentRoot = Tript.Settings.RecordingLocations.DefaultDirectory();
         var settingsPath = Settings.SettingsFilePaths.SettingsPath;
@@ -48,6 +54,7 @@ internal sealed class AppOptions
         string? gameListJson = null;
         string? logDirectory = null;
         var verboseLog = false;
+        var webUi = webUiByDefault;
         var uiPort = LocalPorts.Ui;
         var contentPort = LocalPorts.Content;
         var controlPort = LocalPorts.ControlSocket;
@@ -83,6 +90,9 @@ internal sealed class AppOptions
                 case "--verbose-log":
                     verboseLog = true;
                     break;
+                case "--web-ui":
+                    webUi = true;
+                    break;
                 case "--ui-port" when index + 1 < args.Length:
                     if (!TryParsePort(args[index], args[++index], out uiPort, errors))
                         return null;
@@ -100,7 +110,7 @@ internal sealed class AppOptions
                     Console.WriteLine(
                         "Usage: Tript.App [--content-root <dir>] [--settings-path <file>] " +
                         "[--web-root <dir>] [--fake-recorder] [--disable-updater] [--startup] " +
-                        "[--game-list <json>] [--log-dir <dir>] [--verbose-log] [--ui-port <port>] [--content-port <port>] "
+                        "[--game-list <json>] [--log-dir <dir>] [--verbose-log] [--web-ui] [--ui-port <port>] [--content-port <port>] "
                         + "[--control-port <port>]");
                     return null;
                 default:
@@ -120,6 +130,7 @@ internal sealed class AppOptions
             GameListJson = gameListJson,
             LogDirectory = logDirectory,
             VerboseLog = verboseLog,
+            WebUi = webUi,
             UiPort = uiPort,
             ContentPort = contentPort,
             ControlPort = controlPort,

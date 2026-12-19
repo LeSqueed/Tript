@@ -37,4 +37,24 @@ public sealed class AppOptionsTests
     {
         Assert.Throws<ArgumentException>(() => AppOptions.Parse(["--ui-port", "70000"]));
     }
+
+    [Fact]
+    public void Parse_KeepsTheWebUiOnByDefault()
+    {
+        var options = AppOptions.Parse(["--fake-recorder"]);
+
+        Assert.NotNull(options);
+        Assert.True(options.WebUi);
+    }
+
+    [Theory]
+    [InlineData(new string[0], false)]
+    [InlineData(new[] { "--web-ui" }, true)]
+    public void Parse_LetsTheNativeFrontEndTurnTheWebUiOff(string[] args, bool expected)
+    {
+        var options = AppOptions.Parse(args, TextWriter.Null, webUiByDefault: false);
+
+        Assert.NotNull(options);
+        Assert.Equal(expected, options.WebUi);
+    }
 }

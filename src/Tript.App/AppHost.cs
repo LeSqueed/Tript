@@ -255,6 +255,8 @@ internal sealed partial class AppHost : IDisposable
 
     internal ContentServer Content => _content;
 
+    internal ThumbnailStore Thumbnails => _thumbnails;
+
     internal string UiUrl => _token.BuildUiUrl(_options.UiPort);
 
     internal bool IsRecording => _recorder is not null && _recorder.Snapshot.State != RecorderState.Idle;
@@ -286,9 +288,12 @@ internal sealed partial class AppHost : IDisposable
         try
         {
             _audioLevels.LoadDevices();
-            _ipc.Start();
-            _content.Start();
-            _ui.Start();
+            if (_options.WebUi)
+            {
+                _ipc.Start();
+                _content.Start();
+                _ui.Start();
+            }
             _audioLevels.Start();
 
             // Startup leaves the canvas at the recording size; nothing captures until a game starts.

@@ -23,6 +23,7 @@ internal sealed class IpcServer : IDisposable
     private readonly HttpListener _listener = new();
     private readonly object _gate = new();
     private readonly List<ClientConnection> _clients = [];
+    private readonly List<LocalClient> _localClients = [];
     private readonly CancellationTokenSource _cts = new();
 
     private readonly CancellationToken _shutdown;
@@ -159,6 +160,46 @@ internal sealed class IpcServer : IDisposable
         }
     }
 
+    // The in-process native UI's counterpart of a socket client: same command table, same error reply.
+    internal async Task DispatchLocalAsync(string method, JsonElement? parameters, Action<string, JsonElement> reply)
+    {
+        Log.Debug("Ipc: dispatching {Method} from the local client", Loggable(method));
+        try
+        {
+            await _controller.HandleAsync(method, parameters, new ClientHandle(reply));
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Ipc: command {Method} failed", Loggable(method));
+            try
+            {
+                reply("error", JsonSerializer.SerializeToElement(
+                    new { message = $"That action could not be completed ({exception.Message})." }, Wire.Options));
+            }
+            catch (Exception replyFailure)
+            {
+                Log.Debug(replyFailure, "Ipc: the local client could not take an error reply");
+            }
+        }
+    }
+
+    // Broadcast calls the receiver under the server lock, often from AppHost threads holding their own
+    // locks, so it must only queue the frame and return.
+    internal IDisposable AttachLocalClient(Action<string, JsonElement> receive)
+    {
+        ArgumentNullException.ThrowIfNull(receive);
+        var client = new LocalClient(this, receive);
+        lock (_gate)
+            _localClients.Add(client);
+        return client;
+    }
+
+    private void DetachLocalClient(LocalClient client)
+    {
+        lock (_gate)
+            _localClients.Remove(client);
+    }
+
     private void TrySendError(ClientConnection client, string message)
     {
         try
@@ -185,6 +226,13 @@ internal sealed class IpcServer : IDisposable
         {
             foreach (var client in _clients.ToArray())
                 client.Send(frame);
+
+            if (_localClients.Count == 0)
+                return;
+
+            var owned = content.Clone();
+            foreach (var local in _localClients.ToArray())
+                local.Receive(method, owned);
         }
     }
 
@@ -250,6 +298,32 @@ internal sealed class IpcServer : IDisposable
 
         _acceptLoop?.Wait(TimeSpan.FromSeconds(2));
         _cts.Dispose();
+    }
+
+    private sealed class LocalClient(IpcServer owner, Action<string, JsonElement> receive) : IDisposable
+    {
+        private int _disposed;
+
+        internal void Receive(string method, JsonElement content)
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+                return;
+
+            try
+            {
+                receive(method, content);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(exception, "Ipc: the local client failed to take a {Method} frame", Loggable(method));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+                owner.DetachLocalClient(this);
+        }
     }
 
     internal sealed class ClientConnection : IDisposable

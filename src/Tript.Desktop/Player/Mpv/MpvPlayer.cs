@@ -72,6 +72,13 @@ internal sealed unsafe class MpvPlayer : IDisposable
     public void Seek(double seconds, bool exact) =>
         Command("seek", seconds.ToString(CultureInfo.InvariantCulture), exact ? "absolute+exact" : "absolute+keyframes");
 
+    public void SetProperty(string name, string value)
+    {
+        var result = LibMpv.mpv_set_property_string(Handle, name, value);
+        if (result < 0)
+            Log?.Invoke($"property {name} failed: {LibMpv.ErrorString(result)}");
+    }
+
     public void SeekRelative(double seconds) =>
         Command("seek", seconds.ToString(CultureInfo.InvariantCulture), "relative+exact");
 

@@ -3,7 +3,7 @@
 
 using System.Runtime.InteropServices;
 using Tript.App;
-using Tript.Shell;
+using Tript.ShellServices;
 using Xunit;
 
 namespace Tript.App.Tests;

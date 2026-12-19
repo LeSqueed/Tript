@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tript.ShellServices</RootNamespace>
+    <AssemblyName>Tript.ShellServices</AssemblyName>
+    <!-- The desktop integration both front ends share (Tript.Shell's Photino window and the native
+         Tript.Desktop): single instance, tray, notifications, start with Windows, global hotkeys,
+         window placement. Nothing here depends on a UI toolkit. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- TrayIconFactory composites the status badges onto tript.ico at runtime, so the drawing API
+         is needed on every TFM, not just the Windows-flavored one. Microsoft.Toolkit.Uwp.Notifications
+         7.1.3 also pulls it in transitively at 4.7.0, which has a known critical RCE
+         (GHSA-rxg9-xrhp-64gj, Mac/Linux-only); this explicit reference pins the patched version for
+         that TFM too. Every call site is behind OperatingSystem.IsWindows(). -->
+    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <!-- SystemEvents.SessionEnding is how the shells learn about a Windows restart or log off in
+         time to flush an in-progress recording. It arrives transitively through System.Drawing.Common
+         anyway; pinned explicitly so a change there cannot silently remove the shutdown handler. -->
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.12" />
+  </ItemGroup>
+  <!-- Native Windows toast notifications need a Windows-flavored TFM to expose ToastContentBuilder
+       at all; scoped to just that TFM the same way EnableTraining/TRIPT_TRAINING keeps an opt-in
+       feature out of every build. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+    <DefineConstants>$(DefineConstants);WINDOWS_TOAST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+    <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Tript.Shell</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Tript.Desktop</_Parameter1>
+    </AssemblyAttribute>
+    <!-- The shell services are decision logic and protocol code worth asserting off a display; the
+         app test suite is where the shells' tests live. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Tript.App.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tript.App/Tript.App.csproj" />
+  </ItemGroup>
+</Project>

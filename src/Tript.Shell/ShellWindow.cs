@@ -8,7 +8,8 @@ using Photino.NET;
 using Serilog;
 using Tript.App;
 using Tript.Settings;
-using Tript.Shell.Linux;
+using Tript.ShellServices;
+using Tript.ShellServices.Linux;
 
 namespace Tript.Shell;
 
@@ -224,7 +225,7 @@ internal sealed class ShellWindow : IDisposable
             window.NotificationsEnabled = true;
             window.NotificationRegistrationId = WindowsAppIdentity.AppUserModelId;
             WindowsAppIdentity.EnsureStartMenuShortcut(
-                ResolveLauncherExecutablePath(), File.Exists(_iconPath) ? _iconPath : null);
+                WindowsAppIdentity.ResolveLauncherExecutablePath(), File.Exists(_iconPath) ? _iconPath : null);
         }
 
         return window;
@@ -298,7 +299,7 @@ internal sealed class ShellWindow : IDisposable
                 Log.Error(exception, "Tript.Shell: the recording could not be stopped before exit");
             }
 
-            Program.CloseShellOrRequestShutdown(
+            WindowCloseRules.CloseShellOrRequestShutdown(
                 () => _windowControl.Close(window),
                 _host.Ipc.RequestShutdown,
                 () => Environment.Exit(1));
@@ -393,7 +394,7 @@ internal sealed class ShellWindow : IDisposable
 
         Interlocked.Exchange(ref _exitRequested, 1);
         _restartPending = true;
-        Program.CloseShellOrRequestShutdown(
+        WindowCloseRules.CloseShellOrRequestShutdown(
             () => _windowControl.Close(window),
             _host.Ipc.RequestShutdown,
             () => Environment.Exit(ShellExitCodes.Restart));
@@ -402,7 +403,7 @@ internal sealed class ShellWindow : IDisposable
     private bool OnClosing(PhotinoWindow window)
     {
         SavePlacement(window);
-        var decision = Program.DecideWindowClose(
+        var decision = WindowCloseRules.DecideWindowClose(
             exitRequested: Volatile.Read(ref _exitRequested) != 0,
             hideToTray: _tray is not null
                 && _host.SettingsStore.Load().General.CloseBehavior == CloseBehavior.HideToTray,
@@ -411,13 +412,13 @@ internal sealed class ShellWindow : IDisposable
 
         switch (decision)
         {
-            case Program.WindowCloseDecision.HideToTray:
+            case WindowCloseDecision.HideToTray:
                 _windowControl.Hide(window);
                 return true;
-            case Program.WindowCloseDecision.MinimizeToTaskbar:
+            case WindowCloseDecision.MinimizeToTaskbar:
                 _windowControl.Minimize(window);
                 return true;
-            case Program.WindowCloseDecision.StopRecordingThenExit:
+            case WindowCloseDecision.StopRecordingThenExit:
                 RequestExit();
                 return true;
             default:
@@ -671,20 +672,5 @@ internal sealed class ShellWindow : IDisposable
             _placementStore.Save(current);
             _savedPlacement = current;
         }
-    }
-
-    private static string ResolveLauncherExecutablePath()
-    {
-        var shellPath = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(shellPath))
-            return string.Empty;
-
-        var appDirectory = Path.GetDirectoryName(shellPath);
-        var installRoot = appDirectory is null ? null : Path.GetDirectoryName(appDirectory);
-        if (installRoot is null)
-            return shellPath;
-
-        var launcherPath = Path.Combine(installRoot, "Tript.exe");
-        return File.Exists(launcherPath) ? launcherPath : shellPath;
     }
 }

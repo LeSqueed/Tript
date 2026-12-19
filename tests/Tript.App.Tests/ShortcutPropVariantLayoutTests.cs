@@ -15,7 +15,7 @@ public sealed class ShortcutPropVariantLayoutTests
     [Fact]
     public void ThePropVariantIsAsLargeAsTheNativeStructure()
     {
-        var type = typeof(Tript.Shell.WindowsAppIdentity)
+        var type = typeof(Tript.ShellServices.WindowsAppIdentity)
             .GetNestedType("PropVariant", BindingFlags.NonPublic);
 
         Assert.NotNull(type);

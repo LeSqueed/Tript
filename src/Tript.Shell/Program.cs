@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
-using System.Runtime.InteropServices;
 using Serilog;
 using Tript.App;
+using Tript.ShellServices;
 
 namespace Tript.Shell;
 
@@ -55,16 +55,16 @@ internal static class Program
         catch (Exception exception)
         {
             Log.Fatal(exception, "Tript.Shell: the app host could not be built");
-            ReportStartupFailure("Tript could not start.", exception.Message);
+            StartupFailureDialog.Report("Tript could not start.", exception.Message);
             return 1;
         }
 
         using (host)
         {
             var startupRegistration = WindowsStartupRegistration.Create();
-            ApplyStartupRegistration(startupRegistration, host.SettingsStore.Load().General.StartWithWindows);
+            startupRegistration.TryApply(host.SettingsStore.Load().General.StartWithWindows);
             host.SettingsChanged += settings =>
-                ApplyStartupRegistration(startupRegistration, settings.General.StartWithWindows);
+                startupRegistration.TryApply(settings.General.StartWithWindows);
 
             var hostThread = new Thread(() => RunHost(host))
             {
@@ -81,14 +81,14 @@ internal static class Program
                     // host.UiUrl carries the session token, which must never reach a log file.
                     Log.Fatal("Tript.Shell: the app host did not come up in time (no reply on port {Port}); giving up",
                         LocalPorts.Ui);
-                    ReportStartupFailure("Tript could not start because its interface did not come up in time.", null);
+                    StartupFailureDialog.Report("Tript could not start because its interface did not come up in time.", null);
                     return 1;
                 }
 
                 if (!WebviewAudioSink.IsPresent())
                 {
                     Log.Fatal("Tript.Shell: {Message}", WebviewAudioSink.MissingSinkMessage);
-                    ReportStartupFailure("Tript could not start.", WebviewAudioSink.MissingSinkMessage);
+                    StartupFailureDialog.Report("Tript could not start.", WebviewAudioSink.MissingSinkMessage);
                     return 1;
                 }
 
@@ -98,7 +98,7 @@ internal static class Program
             catch (Exception exception)
             {
                 Log.Fatal(exception, "Tript.Shell: the window failed");
-                ReportStartupFailure("Tript stopped unexpectedly.", exception.Message);
+                StartupFailureDialog.Report("Tript stopped unexpectedly.", exception.Message);
                 return 1;
             }
             finally
@@ -123,19 +123,6 @@ internal static class Program
     private static int RequestExitOfRunningInstance() =>
         SingleInstance.RequestExit(ExitWait) ? 0 : ShellExitCodes.ExitRequestTimedOut;
 
-    private static void ApplyStartupRegistration(WindowsStartupRegistration registration, bool enabled)
-    {
-        try
-        {
-            registration.Apply(enabled, Environment.ProcessPath
-                ?? throw new InvalidOperationException("The shell executable path is unavailable."));
-        }
-        catch (Exception exception)
-        {
-            Log.Warning(exception, "Tript.Shell: could not update Windows startup registration");
-        }
-    }
-
     private static void RunHost(AppHost host)
     {
         try
@@ -147,41 +134,6 @@ internal static class Program
             Log.Fatal(exception, "Tript.Shell: the app host failed");
         }
     }
-
-    // The only visible feedback when startup fails: there is no console on either platform.
-    private static void ReportStartupFailure(string summary, string? detail)
-    {
-        const int maxDetail = 400;
-        if (detail is { Length: > maxDetail })
-            detail = detail[..maxDetail] + "...";
-
-        var logLocation = AppLog.CurrentFile ?? AppLog.LogDirectory;
-        var paragraphs = string.IsNullOrWhiteSpace(detail)
-            ? new[] { summary, "Details were written to:" + Environment.NewLine + logLocation }
-            : new[] { summary, detail, "Details were written to:" + Environment.NewLine + logLocation };
-        var text = string.Join(Environment.NewLine + Environment.NewLine, paragraphs);
-
-        if (!OperatingSystem.IsWindows())
-        {
-            StartupFailureDialog.Show(text);
-            return;
-        }
-
-        try
-        {
-            MessageBoxW(IntPtr.Zero, text, "Tript", MbOk | MbIconError | MbSetForeground);
-        }
-        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
-        {
-        }
-    }
-
-    private const uint MbOk = 0x00000000;
-    private const uint MbIconError = 0x00000010;
-    private const uint MbSetForeground = 0x00010000;
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int MessageBoxW(IntPtr window, string text, string caption, uint type);
 
     private static bool WaitForUi(string url, TimeSpan timeout)
     {
@@ -212,37 +164,4 @@ internal static class Program
     }
 
     internal static string BuildLibraryUrl(string url) => $"{url}#library";
-
-    internal enum WindowCloseDecision
-    {
-        Close,
-        HideToTray,
-        MinimizeToTaskbar,
-        StopRecordingThenExit,
-    }
-
-    internal static WindowCloseDecision DecideWindowClose(
-        bool exitRequested, bool hideToTray, Func<bool> trayReachable, bool recording)
-    {
-        if (exitRequested)
-            return WindowCloseDecision.Close;
-        if (hideToTray)
-            return trayReachable() ? WindowCloseDecision.HideToTray : WindowCloseDecision.MinimizeToTaskbar;
-        return recording ? WindowCloseDecision.StopRecordingThenExit : WindowCloseDecision.Close;
-    }
-
-    internal static void CloseShellOrRequestShutdown(
-        Action closeShell, Action requestShutdown, Action forceExit)
-    {
-        try
-        {
-            closeShell();
-        }
-        catch (Exception exception)
-        {
-            Log.Warning(exception, "Tript.Shell: the window could not be closed; shutting the host down instead");
-            requestShutdown();
-            forceExit();
-        }
-    }
 }

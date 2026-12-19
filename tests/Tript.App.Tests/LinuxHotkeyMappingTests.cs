@@ -2,8 +2,8 @@
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
 using Tript.Settings;
-using Tript.Shell;
-using Tript.Shell.Linux;
+using Tript.ShellServices;
+using Tript.ShellServices.Linux;
 using Xunit;
 
 namespace Tript.App.Tests;

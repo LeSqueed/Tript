@@ -2,7 +2,7 @@
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
 using Xunit;
-using Decision = Tript.Shell.Program.WindowCloseDecision;
+using Decision = Tript.ShellServices.WindowCloseDecision;
 
 namespace Tript.App.Tests;
 
@@ -10,7 +10,7 @@ public sealed class ShellWindowCloseTests
 {
     private static Decision Decide(bool exitRequested = false, bool hideToTray = false,
         bool trayReachable = true, bool recording = false) =>
-        Tript.Shell.Program.DecideWindowClose(exitRequested, hideToTray, () => trayReachable, recording);
+        Tript.ShellServices.WindowCloseRules.DecideWindowClose(exitRequested, hideToTray, () => trayReachable, recording);
 
     [Fact]
     public void HidingToTray_WhileRecording_KeepsTheRecordingRunning()
@@ -49,7 +49,7 @@ public sealed class ShellWindowCloseTests
     public void TheTrayIsOnlyProbedWhenHidingIsWanted()
     {
         var probed = false;
-        Tript.Shell.Program.DecideWindowClose(false, hideToTray: false, () => probed = true, recording: true);
+        Tript.ShellServices.WindowCloseRules.DecideWindowClose(false, hideToTray: false, () => probed = true, recording: true);
         Assert.False(probed);
     }
 }

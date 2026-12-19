@@ -11,7 +11,7 @@ public sealed class WindowsStartupRegistrationTests
     public void BuildCommandLine_QuotesTheExecutableAndMarksStartupLaunch()
     {
         Assert.Equal("\"C:\\Program Files\\Tript\\Tript.Shell.exe\" --startup",
-            Tript.Shell.WindowsStartupRegistration.BuildCommandLine(
+            Tript.ShellServices.WindowsStartupRegistration.BuildCommandLine(
                 "C:\\Program Files\\Tript\\Tript.Shell.exe"));
     }
 
@@ -19,19 +19,19 @@ public sealed class WindowsStartupRegistrationTests
     public void EnablingStartup_WritesThePerUserEntry()
     {
         var store = new FakeStartupEntryStore();
-        var registration = new Tript.Shell.WindowsStartupRegistration(store, isWindows: true);
+        var registration = new Tript.ShellServices.WindowsStartupRegistration(store, isWindows: true);
 
         registration.Apply(true, "C:\\Tript\\Tript.Shell.exe");
 
-        Assert.Equal("\"C:\\Tript\\Tript.Shell.exe\" --startup", store.Values[Tript.Shell.WindowsStartupRegistration.EntryName]);
+        Assert.Equal("\"C:\\Tript\\Tript.Shell.exe\" --startup", store.Values[Tript.ShellServices.WindowsStartupRegistration.EntryName]);
     }
 
     [Fact]
     public void DisablingStartup_RemovesThePerUserEntry()
     {
         var store = new FakeStartupEntryStore();
-        store.Values[Tript.Shell.WindowsStartupRegistration.EntryName] = "old";
-        var registration = new Tript.Shell.WindowsStartupRegistration(store, isWindows: true);
+        store.Values[Tript.ShellServices.WindowsStartupRegistration.EntryName] = "old";
+        var registration = new Tript.ShellServices.WindowsStartupRegistration(store, isWindows: true);
 
         registration.Apply(false, "C:\\Tript\\Tript.Shell.exe");
 
@@ -42,7 +42,7 @@ public sealed class WindowsStartupRegistrationTests
     public void NonWindows_IsANoop()
     {
         var store = new FakeStartupEntryStore();
-        var registration = new Tript.Shell.WindowsStartupRegistration(store, isWindows: false);
+        var registration = new Tript.ShellServices.WindowsStartupRegistration(store, isWindows: false);
 
         registration.Apply(true, "/opt/tript/Tript.Shell");
 
@@ -67,7 +67,7 @@ public sealed class WindowsStartupRegistrationTests
     {
         var events = new List<string>();
 
-        Tript.Shell.Program.CloseShellOrRequestShutdown(
+        Tript.ShellServices.WindowCloseRules.CloseShellOrRequestShutdown(
             () => events.Add("close"),
             () => events.Add("shutdown"),
             () => events.Add("force-exit"));
@@ -75,7 +75,7 @@ public sealed class WindowsStartupRegistrationTests
         Assert.Equal(["close"], events);
 
         events.Clear();
-        Tript.Shell.Program.CloseShellOrRequestShutdown(
+        Tript.ShellServices.WindowCloseRules.CloseShellOrRequestShutdown(
             () => throw new ApplicationException("webview gone"),
             () => events.Add("shutdown"),
             () => events.Add("force-exit"));
@@ -91,7 +91,7 @@ public sealed class WindowsStartupRegistrationTests
     {
         var events = new List<string>();
 
-        Tript.Shell.Program.CloseShellOrRequestShutdown(
+        Tript.ShellServices.WindowCloseRules.CloseShellOrRequestShutdown(
             () => throw (Exception)Activator.CreateInstance(failure, "close failed")!,
             () => events.Add("shutdown"),
             () => events.Add("force-exit"));
@@ -126,20 +126,20 @@ public sealed class WindowsStartupRegistrationTests
             ErrorsSound = true,
         };
 
-        Assert.True(Tript.Shell.ShellNotifications.NotificationEnabled(settings, kind));
-        Assert.True(Tript.Shell.ShellNotifications.SoundEnabled(settings, kind));
+        Assert.True(Tript.ShellServices.NotificationRules.NotificationEnabled(settings, kind));
+        Assert.True(Tript.ShellServices.NotificationRules.SoundEnabled(settings, kind));
     }
 
     [Fact]
     public void TrayVisibilityMenu_MapsToShowOrHide()
     {
-        Assert.Equal(Tript.Shell.TrayCommand.Hide,
-            Tript.Shell.WindowsTrayPresence.MenuVisibilityCommand(visible: true));
-        Assert.Equal(Tript.Shell.TrayCommand.Show,
-            Tript.Shell.WindowsTrayPresence.MenuVisibilityCommand(visible: false));
+        Assert.Equal(Tript.ShellServices.TrayCommand.Hide,
+            Tript.ShellServices.WindowsTrayPresence.MenuVisibilityCommand(visible: true));
+        Assert.Equal(Tript.ShellServices.TrayCommand.Show,
+            Tript.ShellServices.WindowsTrayPresence.MenuVisibilityCommand(visible: false));
     }
 
-    private sealed class FakeStartupEntryStore : Tript.Shell.IStartupEntryStore
+    private sealed class FakeStartupEntryStore : Tript.ShellServices.IStartupEntryStore
     {
         internal Dictionary<string, string> Values { get; } = new();
 

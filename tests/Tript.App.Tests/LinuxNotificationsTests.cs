@@ -3,8 +3,8 @@
 
 using System.Diagnostics;
 using Tript.Settings;
-using Tript.Shell;
-using Tript.Shell.Linux;
+using Tript.ShellServices;
+using Tript.ShellServices.Linux;
 using Tript.TestSupport;
 using Xunit;
 
@@ -54,13 +54,13 @@ public sealed class LinuxNotificationsTests
     [Fact]
     public void AFocusedWindow_SuppressesBothTheNotificationAndItsSound() =>
         Assert.Equal(new NotificationPlan(false, false),
-            ShellNotifications.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, windowFocused: true,
+            NotificationRules.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, windowFocused: true,
                 canNotify: true, canPlaySound: true));
 
     [Fact]
     public void DisabledNotifications_SuppressEverything() =>
         Assert.Equal(new NotificationPlan(false, false),
-            ShellNotifications.Plan(new NotificationSettings { Enabled = false }, NotificationKind.Error,
+            NotificationRules.Plan(new NotificationSettings { Enabled = false }, NotificationKind.Error,
                 windowFocused: false, canNotify: true, canPlaySound: true));
 
     [Fact]
@@ -69,21 +69,21 @@ public sealed class LinuxNotificationsTests
         var settings = new NotificationSettings { RecordingStopped = false, RecordingStoppedSound = true, ErrorsSound = false };
 
         Assert.Equal(new NotificationPlan(false, true),
-            ShellNotifications.Plan(settings, NotificationKind.RecordingStopped, false, true, true));
+            NotificationRules.Plan(settings, NotificationKind.RecordingStopped, false, true, true));
         Assert.Equal(new NotificationPlan(true, false),
-            ShellNotifications.Plan(settings, NotificationKind.Error, false, true, true));
+            NotificationRules.Plan(settings, NotificationKind.Error, false, true, true));
         Assert.Equal(new NotificationPlan(true, false),
-            ShellNotifications.Plan(settings, NotificationKind.UpdateReady, false, true, true));
+            NotificationRules.Plan(settings, NotificationKind.UpdateReady, false, true, true));
     }
 
     [Fact]
     public void AMissingNotificationServerOrPlayer_OnlyDropsWhatItWouldHaveDone()
     {
         Assert.Equal(new NotificationPlan(false, true),
-            ShellNotifications.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, false,
+            NotificationRules.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, false,
                 canNotify: false, canPlaySound: true));
         Assert.Equal(new NotificationPlan(true, false),
-            ShellNotifications.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, false,
+            NotificationRules.Plan(new NotificationSettings(), NotificationKind.RecordingStarted, false,
                 canNotify: true, canPlaySound: false));
     }
 

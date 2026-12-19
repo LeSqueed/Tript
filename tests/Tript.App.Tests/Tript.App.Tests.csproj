@@ -34,5 +34,8 @@
          project of its own, and the host's other platform preflight (SafeModuleAllowlistTests) is
          already pinned here. -->
     <ProjectReference Include="..\..\src\Tript.Shell\Tript.Shell.csproj" />
+    <!-- The shared shell services (single instance, tray, hotkeys, notifications, placement) are
+         pinned here for the same reason. -->
+    <ProjectReference Include="..\..\src\Tript.ShellServices\Tript.ShellServices.csproj" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@ public sealed class SingleInstanceProtocolTests
     [Fact]
     public void ExitMessage_RaisesExitAndNothingElse()
     {
-        using var instance = Tript.Shell.SingleInstance.TryAcquire();
+        using var instance = Tript.ShellServices.SingleInstance.TryAcquire();
         Assert.NotNull(instance);
 
         using var exited = new ManualResetEventSlim(false);
@@ -21,7 +21,7 @@ public sealed class SingleInstanceProtocolTests
         instance.ExitRequested += () => exited.Set();
         instance.ActivationRequested += () => activated.Set();
 
-        Assert.True(Tript.Shell.SingleInstance.Send(Tript.Shell.SingleInstance.ExitMessage));
+        Assert.True(Tript.ShellServices.SingleInstance.Send(Tript.ShellServices.SingleInstance.ExitMessage));
 
         Assert.True(exited.Wait(Settle));
         Assert.False(activated.IsSet);
@@ -30,7 +30,7 @@ public sealed class SingleInstanceProtocolTests
     [Fact]
     public void ActivationMessage_RaisesActivationAndNothingElse()
     {
-        using var instance = Tript.Shell.SingleInstance.TryAcquire();
+        using var instance = Tript.ShellServices.SingleInstance.TryAcquire();
         Assert.NotNull(instance);
 
         using var exited = new ManualResetEventSlim(false);
@@ -38,7 +38,7 @@ public sealed class SingleInstanceProtocolTests
         instance.ExitRequested += () => exited.Set();
         instance.ActivationRequested += () => activated.Set();
 
-        Assert.True(Tript.Shell.SingleInstance.Send(Tript.Shell.SingleInstance.ActivationMessage));
+        Assert.True(Tript.ShellServices.SingleInstance.Send(Tript.ShellServices.SingleInstance.ActivationMessage));
 
         Assert.True(activated.Wait(Settle));
         Assert.False(exited.IsSet);
@@ -47,14 +47,14 @@ public sealed class SingleInstanceProtocolTests
     [Fact]
     public void UnknownMessage_RaisesNothing()
     {
-        using var instance = Tript.Shell.SingleInstance.TryAcquire();
+        using var instance = Tript.ShellServices.SingleInstance.TryAcquire();
         Assert.NotNull(instance);
 
         using var raised = new ManualResetEventSlim(false);
         instance.ExitRequested += () => raised.Set();
         instance.ActivationRequested += () => raised.Set();
 
-        Assert.True(Tript.Shell.SingleInstance.Send("nonsense"));
+        Assert.True(Tript.ShellServices.SingleInstance.Send("nonsense"));
 
         Assert.False(raised.Wait(TimeSpan.FromMilliseconds(500)));
     }
@@ -62,10 +62,10 @@ public sealed class SingleInstanceProtocolTests
     [Fact]
     public void ExitArrivingBeforeAnyoneSubscribes_IsReplayedOnSubscribe()
     {
-        using var instance = Tript.Shell.SingleInstance.TryAcquire();
+        using var instance = Tript.ShellServices.SingleInstance.TryAcquire();
         Assert.NotNull(instance);
 
-        Assert.True(Tript.Shell.SingleInstance.Send(Tript.Shell.SingleInstance.ExitMessage));
+        Assert.True(Tript.ShellServices.SingleInstance.Send(Tript.ShellServices.SingleInstance.ExitMessage));
         Thread.Sleep(500);
 
         var raised = 0;
@@ -81,7 +81,7 @@ public sealed class SingleInstanceProtocolTests
     {
         var started = DateTime.UtcNow;
 
-        Assert.True(Tript.Shell.SingleInstance.RequestExit(TimeSpan.FromSeconds(30)));
+        Assert.True(Tript.ShellServices.SingleInstance.RequestExit(TimeSpan.FromSeconds(30)));
 
         Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(5));
     }

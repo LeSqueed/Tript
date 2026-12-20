@@ -3,7 +3,6 @@
 
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("Tript.Shell")]
 [assembly: InternalsVisibleTo("Tript.ShellServices")]
 [assembly: InternalsVisibleTo("Tript.Desktop")]
 [assembly: InternalsVisibleTo("Tript.App.Tests")]

@@ -7,7 +7,7 @@ using Tript.App.Content;
 
 namespace Tript.Desktop.Backend;
 
-// Runs the app host in-process on its own thread, as Tript.Shell does.
+// Runs the app host in-process on its own thread.
 internal sealed class BackendHost : IDisposable
 {
     private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(5);
@@ -25,7 +25,7 @@ internal sealed class BackendHost : IDisposable
 
     public BackendBridge Bridge { get; }
 
-    // The shell duties (tray, hotkeys, notifications, pickers) talk to the host directly, as Tript.Shell does.
+    // The shell duties (tray, hotkeys, notifications, pickers) talk to the host directly.
     internal AppHost Host => _host;
 
     public ThumbnailStore Thumbnails => _host.Thumbnails;

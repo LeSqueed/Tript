@@ -50,19 +50,6 @@ public sealed class WindowsStartupRegistrationTests
     }
 
     [Fact]
-    public void BuildLibraryUrl_AlwaysStartsInTheLibraryWithoutChangingTheLaunchToken()
-    {
-        Assert.Equal("http://localhost:8892/?k=token#library",
-            Tript.Shell.Program.BuildLibraryUrl("http://localhost:8892/?k=token"));
-    }
-
-    [Fact]
-    public void NavigateSettingsMessage_UsesTheShellToWebContract()
-    {
-        Assert.Equal("tript:navigate:settings", Tript.Shell.Program.NavigateSettingsMessage);
-    }
-
-    [Fact]
     public void CloseShellOrRequestShutdown_ClosesBeforeFallingBackToHostShutdown()
     {
         var events = new List<string>();

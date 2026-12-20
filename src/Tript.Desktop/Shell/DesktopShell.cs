@@ -18,7 +18,7 @@ using Tript.ShellServices.Linux;
 
 namespace Tript.Desktop.Shell;
 
-// Tript.Shell's ShellWindow duties for the Avalonia window: tray, single-instance activation, close and
+// The desktop duties of the Avalonia window: tray, single-instance activation, close and
 // minimize rules, notifications, hotkeys, start with Windows, pickers, placement and visibility.
 // Constructed, started and disposed on the UI thread.
 internal sealed class DesktopShell : IDisposable

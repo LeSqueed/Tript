@@ -2,9 +2,8 @@
   <PropertyGroup>
     <RootNamespace>Tript.Desktop</RootNamespace>
     <AssemblyName>Tript.Desktop</AssemblyName>
-    <!-- The native (Avalonia) front end that will replace the Photino + React shell. It hosts the
-         app in-process through Tript.App's construction seam, like Tript.Shell. See
-         docs/native-ui/PLAN.md. -->
+    <!-- The native (Avalonia) desktop app. It hosts the app in-process through Tript.App's
+         construction seam and ships renamed to Tript.Shell(.exe); see the Makefile. -->
     <OutputType>WinExe</OutputType>
     <UseAppHost>true</UseAppHost>
     <ApplicationIcon>../Tript.Web/public/tript.ico</ApplicationIcon>
@@ -24,7 +23,7 @@
   <ItemGroup>
     <AvaloniaResource Include="../Tript.Web/public/tript.ico" Link="Assets/tript.ico" />
     <!-- Files the shell services open by path: the tray icon, the toast/notification image and the
-         notification sounds (Tript.Shell reads the same files from the web root). -->
+         notification sounds. -->
     <None Include="../Tript.Web/public/tript.ico;../Tript.Web/public/tript.png" LinkBase="assets"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="../Tript.Web/public/sounds/*.wav" LinkBase="assets/sounds"

@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Tript.Desktop.Player;
+using Tript.Desktop.Player.Model;
 using Tript.Desktop.Player.Mpv;
 using Tript.Media;
 using Xunit;
@@ -64,6 +65,33 @@ public sealed class MpvAudioSwitchTests
         }
     }
 
+    // Older recordings carry no track titles: as mpv reports such a file, the picker falls back to
+    // the position and channel layout, never a name from the current settings.
+    [SkippableFact]
+    public void UntitledTracksAreLabelledByPositionAndChannels()
+    {
+        var directory = Directory.CreateTempSubdirectory("tript-mpv-untitled-");
+        try
+        {
+            var file = Path.Combine(directory.FullName, "untitled.mp4");
+            Generate(file, titled: false);
+            using var player = Player();
+            System.Text.Json.Nodes.JsonNode? list = null;
+            player.TracksChanged += (_, tracks) => Volatile.Write(ref list, tracks);
+            new MpvPlaybackEngine(player).Load(file, play: false);
+            Assert.True(WaitFor(() => AudioTrackModel.Parse(Volatile.Read(ref list)).Count == 3), "no track list");
+
+            var tracks = AudioTrackModel.Parse(list);
+            Assert.All(tracks, track => Assert.Null(track.Title));
+            Assert.Equal(["Track 1 · stereo", "Track 2 · mono", "Track 3 · 5.1", AudioTrackModel.MixedLabel],
+                AudioTrackModel.Choices(tracks).Select(choice => choice.Label));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static MpvPlayer Player()
     {
         MpvPlayer player;
@@ -117,7 +145,7 @@ public sealed class MpvAudioSwitchTests
         return false;
     }
 
-    private static void Generate(string file)
+    private static void Generate(string file, bool titled = true)
     {
         string ffmpeg;
         try
@@ -138,10 +166,13 @@ public sealed class MpvAudioSwitchTests
             "-f", "lavfi", "-i", "sine=frequency=900:duration=60",
             "-map", "0", "-map", "1", "-map", "2", "-map", "3",
             "-c:v", "mpeg4", "-c:a", "aac",
-            "-metadata:s:a:0", "title=Game", "-metadata:s:a:1", "title=Voice", "-metadata:s:a:2", "title=Desktop",
-            file,
         })
             start.ArgumentList.Add(argument);
+        foreach (var argument in titled
+            ? ["-metadata:s:a:0", "title=Game", "-metadata:s:a:1", "title=Voice", "-metadata:s:a:2", "title=Desktop"]
+            : new[] { "-ac:a:0", "2", "-ac:a:2", "6" })
+            start.ArgumentList.Add(argument);
+        start.ArgumentList.Add(file);
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEnd();
         process.WaitForExit();

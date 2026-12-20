@@ -99,7 +99,9 @@ public sealed class RecordingPageTests
         var harness = Open(recording => recording["automaticClipsEnabled"] = true);
         var page = Page(harness);
         page.Mode.Selected = page.Mode.Options.Single(option => option.Value == "Session");
-        Assert.Equal("Session", page.Mode.Value);
+        // A controlled <select>: the stored mode shows while the dialog asks.
+        Assert.NotNull(page.Confirmation);
+        Assert.Equal("SessionWithReplayBuffer", page.Mode.Value);
 
         page.Confirmation!.CancelCommand.Execute(null);
 

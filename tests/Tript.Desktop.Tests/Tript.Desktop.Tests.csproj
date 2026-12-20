@@ -2,9 +2,10 @@
   <PropertyGroup>
     <RootNamespace>Tript.Desktop.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
-    <!-- The player's view-model logic, ported from the web player's tests. Nothing here opens a
-         window or needs an Avalonia dispatcher. Run with `-f net10.0`; the TFMs are inherited for
-         the same reason as Tript.App.Tests (a single forced TFM breaks test discovery). -->
+    <!-- The web UI's tests ported to the native view models. Only HeadlessViewTests open windows,
+         on their own Avalonia.Headless session; nothing else may touch Dispatcher.UIThread. Run with
+         `-f net10.0`; the TFMs are inherited for the same reason as Tript.App.Tests (a single forced
+         TFM breaks test discovery). -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

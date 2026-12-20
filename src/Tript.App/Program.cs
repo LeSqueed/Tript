@@ -11,6 +11,7 @@ using Tript.Detection;
 using Tript.App;
 using Tript.App.Content;
 using Tript.App.Models;
+using Tript.Core;
 using Tript.Obs;
 using Tript.Settings;
 
@@ -179,7 +180,7 @@ internal static class Program
                 Path.GetDirectoryName(Environment.ProcessPath));
 
         var startup = OperatingSystem.IsWindows()
-            ? new ObsStartupOptions { Locale = "en-US" }
+            ? new ObsStartupOptions { Locale = "en-US", ModuleConfigPath = WindowsModuleConfigPath() }
             : ConnectNixDisplay(locations.ModuleBinaryDir!);
 
         var runtime = ObsRuntime.Start(startup);
@@ -214,10 +215,18 @@ internal static class Program
             throw new InvalidOperationException("obs_reset_audio refused the default settings.");
 
         var isWindows = OperatingSystem.IsWindows();
+        var hookDirectory = HookInstallWorkingDirectory(locations);
         foreach (var module in SafeModules(isWindows, isWindows || NvidiaEncoderLibraryLoads()))
-            runtime.AddSafeModule(module);
+            if (hookDirectory is null || module != WinCaptureModule)
+                runtime.AddSafeModule(module);
 
         var report = runtime.LoadAllModules();
+        // Loaded on its own: with the working directory in bin\64bit, libobs's built-in relative
+        // module path would find every module a second time.
+        if (hookDirectory is not null && !LoadModulesFrom(hookDirectory, () => runtime.LoadModule(
+                Path.Combine(locations.ModuleBinaryDir!, WinCaptureModule + ".dll").Replace('\\', '/'),
+                Path.Combine(locations.ModuleDataDir!, WinCaptureModule).Replace('\\', '/'))))
+            report = new ObsModuleLoadReport([.. report.FailedModules, WinCaptureModule]);
         runtime.PostLoadModules();
 
         Log.Debug("Tript.App: registered input types: {Types}",
@@ -238,6 +247,54 @@ internal static class Program
             throw new InvalidOperationException("The runtime has no video or audio mix after reset.");
 
         return runtime;
+    }
+
+    private const string WinCaptureModule = "win-capture";
+
+    // win-capture copies its graphics hooks to %ProgramData%\obs-studio-hook from
+    // ..\..\data\obs-plugins\win-capture relative to the working directory, as obs64.exe runs from
+    // bin\64bit. Without that copy, Vulkan games and sandboxed (AppContainer) games cannot be hooked.
+    internal static string? HookInstallWorkingDirectory(ObsRuntimeLocations locations)
+    {
+        if (!OperatingSystem.IsWindows() || locations.RuntimeDirectory is not { } runtimeDirectory
+            || locations.ModuleDataDir is not { } moduleDataDir)
+            return null;
+        var expected = Path.GetFullPath(Path.Combine(runtimeDirectory, "..", "..", "data", "obs-plugins"));
+        return FilePaths.Comparer.Equals(Path.TrimEndingDirectorySeparator(expected),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(moduleDataDir)))
+            ? runtimeDirectory
+            : null;
+    }
+
+    // Plugins keep caches (win-capture's compatibility list) under this path. Unset, libobs makes it
+    // relative to the working directory, which module loading changes.
+    internal static string WindowsModuleConfigPath() =>
+        Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Replace('\\', '/');
+
+    internal static T LoadModulesFrom<T>(string? workingDirectory, Func<T> load)
+    {
+        if (workingDirectory is null)
+            return load();
+        var previous = Environment.CurrentDirectory;
+        try
+        {
+            Environment.CurrentDirectory = workingDirectory;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(exception, "Tript.App: could not enter {Directory}; game capture uses its hooks in place",
+                workingDirectory);
+            return load();
+        }
+
+        try
+        {
+            return load();
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previous;
+        }
     }
 
     private static void DumpGraphicsInitError(string runtimeDirectory)

@@ -175,12 +175,12 @@ assemble-windows: obs-fetch ffmpeg-fetch libmpv-fetch
 	for module in $(OBS_MODULES); do \
 		cp -r $(OBS_EXTRACTED)/data/obs-plugins/$$module $(WIN_APP_DIR)/data/obs-plugins/ \
 			2>/dev/null || true; done
-	# win-capture resolves its injection helpers beside the application executable, not from the
-	# module data directory. Without these files the source repeatedly reports "init_pipe" failures.
+	# Copies of the hooks and inject helpers beside the application executable. win-capture 32.2.2
+	# itself reads them from its data directory (obs_module_file) and copies the hooks to ProgramData
+	# from there. None go into obs-plugins/64bit: libobs scans that folder for modules and logs
+	# "Skipping module ... not an OBS plugin" for each one.
 	cp $(OBS_EXTRACTED)/data/obs-plugins/win-capture/graphics-hook*.dll $(WIN_APP_DIR)/
 	cp $(OBS_EXTRACTED)/data/obs-plugins/win-capture/inject-helper*.exe $(WIN_APP_DIR)/
-	cp $(OBS_EXTRACTED)/data/obs-plugins/win-capture/graphics-hook*.dll $(WIN_APP_DIR)/obs-plugins/64bit/
-	cp $(OBS_EXTRACTED)/data/obs-plugins/win-capture/inject-helper*.exe $(WIN_APP_DIR)/obs-plugins/64bit/
 
 	# The subprocess helpers the plugins spawn, resolved from the app process exe path: the muxer
 	# (obs-ffmpeg) and the encoder capability probes (obs-amf-test, obs-nvenc-test, obs-qsv-test).

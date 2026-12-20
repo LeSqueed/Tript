@@ -78,6 +78,13 @@ internal static unsafe partial class ObsNative
     [LibraryImport(ObsLibrary.Name)]
     internal static partial void obs_post_load_modules();
 
+    [LibraryImport(ObsLibrary.Name, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int obs_open_module(out nint module, string path, string dataPath);
+
+    [LibraryImport(ObsLibrary.Name)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool obs_init_module(nint module);
+
     [LibraryImport(ObsLibrary.Name)]
     [return: MarshalAs(UnmanagedType.U1)]
     internal static partial bool obs_enum_input_types(nuint index, out nint id);

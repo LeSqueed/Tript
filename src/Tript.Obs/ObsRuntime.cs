@@ -201,6 +201,16 @@ public sealed class ObsRuntime : IDisposable
         }
     }
 
+    public bool LoadModule(string binaryPath, string dataPath)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(binaryPath);
+        ArgumentException.ThrowIfNullOrEmpty(dataPath);
+        return ObsNative.obs_open_module(out var module, binaryPath, dataPath) == 0
+            && module != nint.Zero
+            && ObsNative.obs_init_module(module);
+    }
+
     public void PostLoadModules()
     {
         ThrowIfDisposed();

@@ -1,0 +1,70 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- TrainingEventTree.tsx: event folders; drag an event by its row into another folder. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             x:Class="Tript.Desktop.Views.Training.TrainingEventTreeView"
+             x:DataType="vm:TrainingEventTreeViewModel">
+  <Border Classes.compact="{Binding Compact}">
+    <ItemsControl ItemsSource="{Binding Folders}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TrainingFolderViewModel">
+          <Border Classes="folder" Classes.drop-target="{Binding IsDropTarget}" Tag="folder">
+            <StackPanel>
+              <Border Classes="folder-header">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Viewbox Width="18" Height="18" Margin="0,0,9,0" VerticalAlignment="Center">
+                    <Path Classes="glyph" Data="{StaticResource IconFolder}" Stroke="{StaticResource AccentBrush}" Width="24" Height="24" />
+                  </Viewbox>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="Bold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="sub" Text="{Binding CountText}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="tree-action" Content="Rename" Command="{Binding RenameCommand}" IsVisible="{Binding ShowRename}" />
+                    <Button Classes="tree-action" Content="Region" Command="{Binding RegionCommand}" IsVisible="{Binding ShowRegion}" />
+                    <Button Classes="tree-action" Content="Delete" Command="{Binding DeleteCommand}" IsVisible="{Binding ShowDelete}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <StackPanel MinHeight="36" AutomationProperties.Name="{Binding ListName}">
+                <TextBlock Classes="muted small" FontStyle="Italic" Margin="38,10" Text="Drop events here" IsVisible="{Binding IsEmpty}" />
+                <ItemsControl ItemsSource="{Binding Members}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TrainingTreeEventViewModel">
+                      <Border Classes="tree-event" Classes.active="{Binding IsActive}" Classes.dragging="{Binding IsDragging}" Tag="event">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                          <TextBlock Classes="drag-handle" Text="::" Margin="0,0,7,0" ToolTip.Tip="Drag to another folder" Tag="handle" />
+                          <Button Grid.Column="1" Classes="tree-main" Command="{Binding SelectCommand}" IsHitTestVisible="{Binding Selectable}" Focusable="{Binding Selectable}">
+                            <Grid ColumnDefinitions="Auto,*">
+                              <Border Classes="swatch" Margin="0,0,8,0"><TextBlock Text="{Binding Swatch}" /></Border>
+                              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock FontWeight="Bold" Foreground="{StaticResource BaseContentBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="sub" Text="{Binding Meta}" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                          <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,3,0,0">
+                            <Button Classes="tree-action" Content="+" Command="{Binding AddFixedLabelCommand}" IsVisible="{Binding ShowAddFixedLabel}"
+                                    IsEnabled="{Binding CanAddFixedLabel}" AutomationProperties.Name="{Binding AddFixedLabelName}" />
+                            <Button Classes="tree-action" Content="Edit" Command="{Binding EditCommand}" />
+                            <Button Classes="tree-action" Content="Region" Command="{Binding RegionCommand}" />
+                            <Button Classes="tree-action" Content="Delete" Command="{Binding DeleteCommand}" IsVisible="{Binding ShowDelete}" />
+                          </WrapPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Border>
+</UserControl>

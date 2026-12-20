@@ -16,6 +16,12 @@ internal sealed unsafe class MpvPlayer : IDisposable
     private const ulong PauseId = 3;
     private const ulong EofId = 4;
     private const ulong HwdecId = 5;
+#if TRIPT_TRAINING
+    private const ulong WidthId = 6;
+    private const ulong HeightId = 7;
+    private int _videoWidth;
+    private int _videoHeight;
+#endif
 
     private readonly Thread _events;
     private volatile bool _disposing;
@@ -48,6 +54,11 @@ internal sealed unsafe class MpvPlayer : IDisposable
         Observe(PauseId, "pause", MpvFormat.Flag);
         Observe(EofId, "eof-reached", MpvFormat.Flag);
         Observe(HwdecId, "hwdec-current", MpvFormat.String);
+#if TRIPT_TRAINING
+        // The source frame size, for the player's "Label frame" capture (video.videoWidth/Height).
+        Observe(WidthId, "width", MpvFormat.Int64);
+        Observe(HeightId, "height", MpvFormat.Int64);
+#endif
         LibMpv.mpv_request_log_messages(Handle,
             Environment.GetEnvironmentVariable("TRIPT_DESKTOP_MPV_LOG") is { Length: > 0 } level ? level : "warn");
 
@@ -62,6 +73,10 @@ internal sealed unsafe class MpvPlayer : IDisposable
     public event Action<bool>? PausedChanged;
     public event Action<bool>? EndReachedChanged;
     public event Action<string>? HardwareDecoderChanged;
+#if TRIPT_TRAINING
+
+    public event Action<int, int>? VideoSizeChanged;
+#endif
     public event Action<string>? Log;
 
     public void Load(string path) => Command("loadfile", path);
@@ -135,6 +150,18 @@ internal sealed unsafe class MpvPlayer : IDisposable
 
     private void OnPropertyChange(ulong id, MpvEventProperty* property)
     {
+#if TRIPT_TRAINING
+        if (id is WidthId or HeightId)
+        {
+            var value = property->Format == MpvFormat.Int64 ? (int)*(long*)property->Data : 0;
+            if (id == WidthId)
+                _videoWidth = value;
+            else
+                _videoHeight = value;
+            VideoSizeChanged?.Invoke(_videoWidth, _videoHeight);
+            return;
+        }
+#endif
         if (property->Format == MpvFormat.None)
             return;
 

@@ -1,0 +1,133 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- TrainingSampleEditor.tsx: the full-window "Label frame" editor with its event palette and dialogs. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             xmlns:tv="using:Tript.Desktop.Views.Training"
+             xmlns:sv="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Training.TrainingSampleEditorView"
+             x:DataType="vm:TrainingSampleEditorViewModel">
+  <Panel>
+    <Border Background="#D1040509" Padding="12">
+      <Border Classes="modal" AutomationProperties.Name="Label frame">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <!-- Header -->
+          <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="12,7">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="ghost small" Content="Close" Command="{Binding RequestCloseCommand}"
+                      AutomationProperties.Name="Close label frame" />
+              <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Classes="eyebrow" Text="Label frame" Margin="0" VerticalAlignment="Center" />
+                <TextBlock Classes="notice" Text="Labels saved" IsVisible="{Binding ShowSaveNotice}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- Body -->
+          <Grid Grid.Row="1" ColumnDefinitions="*,368" Margin="8">
+            <Border Background="Black" ClipToBounds="True" Margin="0,0,16,0">
+              <tv:SampleCanvas HorizontalAlignment="Center" VerticalAlignment="Center"
+                               AutomationProperties.Name="Training frame to label" />
+            </Border>
+            <Border Grid.Column="1" Classes="palette" AutomationProperties.Name="Training events">
+              <Grid RowDefinitions="Auto,*">
+                <StackPanel Spacing="10" Margin="0,0,0,12">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="ghost small" Content="+ Add" Command="{Binding OpenNewEventCommand}"
+                            AutomationProperties.Name="Create event" VerticalAlignment="Top" />
+                    <StackPanel>
+                      <TextBlock Classes="eyebrow" Text="Events" />
+                      <TextBlock Classes="training-h3" Text="What is in this frame?" />
+                    </StackPanel>
+                  </DockPanel>
+                  <Border Classes="ocr-tool" Classes.armed="{Binding OcrDrawMode}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Classes="muted small" VerticalAlignment="Center" Margin="0,0,3,0"
+                                 Text="{Binding OcrCountText}" />
+                      <Button Classes="ocr-toggle" Command="{Binding ToggleOcrDrawModeCommand}" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                          <Rectangle Width="16" Height="11" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5"
+                                     StrokeDashArray="2,1.5" RadiusX="2" RadiusY="2" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding OcrToolText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </DockPanel>
+                  </Border>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Classes="input" Text="{Binding NewGroupName}" PlaceholderText="New group name"
+                             AutomationProperties.Name="New region group name" tv:Enter.Command="{Binding CreateRegionGroupCommand}" />
+                    <Button Grid.Column="1" Classes="ghost small" Margin="8,0,0,0" Content="Create group"
+                            Command="{Binding CreateRegionGroupCommand}" />
+                  </Grid>
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="0,0,3,0">
+                  <tv:TrainingEventTreeView DataContext="{Binding Tree}" />
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- Footer -->
+          <Border Grid.Row="2" Padding="12,7">
+            <DockPanel>
+              <WrapPanel DockPanel.Dock="Right" ItemSpacing="8" LineSpacing="6" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="4" AutomationProperties.Name="Sample navigation">
+                  <Button Classes="ghost small" Content="Previous" Command="{Binding PreviousCommand}" IsEnabled="{Binding CanNavigatePrevious}" />
+                  <Button Classes="ghost small" Content="Next" Command="{Binding NextCommand}" IsEnabled="{Binding CanNavigateNext}" />
+                </StackPanel>
+                <Button Classes="ghost" Content="{Binding SuggestLabel}" Command="{Binding SuggestCommand}" IsEnabled="{Binding CanSuggest}" />
+                <TextBlock Classes="notice" Text="{Binding SuggestionNotice}"
+                           IsVisible="{Binding SuggestionNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Button Classes="danger" Content="Delete frame" Command="{Binding DeleteFrameCommand}" />
+                <Button Classes="ghost" Content="Delete label" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding HasSelection}" />
+                <TextBlock Classes="warning-text" VerticalAlignment="Center" Text="{Binding SaveError}"
+                           IsVisible="{Binding SaveError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Button Classes="primary" Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsSaving}" />
+              </WrapPanel>
+              <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding LabelCountText}" />
+                <TextBlock Classes="warning-text" VerticalAlignment="Center" Text="{Binding InvalidWarning}"
+                           IsVisible="{Binding InvalidWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Border>
+
+    <tv:TrainingEventEditorView DataContext="{Binding EventDraft}"
+                                IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:TrainingRegionEditorView DataContext="{Binding RegionDraft}"
+                                 IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- OCR region text -->
+    <Border x:Name="OcrDialog" Background="#9E040509" Padding="24" DataContext="{Binding OcrTextDraft}" x:DataType="vm:OcrTextDraftViewModel"
+            IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="modal" Width="448" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <StackPanel Spacing="14">
+          <StackPanel>
+            <TextBlock Classes="eyebrow" Text="OCR region" />
+            <TextBlock Classes="training-h3" Text="Text in this box" />
+          </StackPanel>
+          <TextBlock Classes="muted small wrap"
+                     Text="Type the exact text you can read inside the box. It is the ground truth that teaches the recogniser." />
+          <StackPanel Spacing="5">
+            <TextBlock Classes="field-label" Text="Text" />
+            <TextBox x:Name="OcrTextBox" Classes="input" Text="{Binding Text}" PlaceholderText="Exact text visible in this box"
+                     AutomationProperties.Name="Text" tv:Enter.Command="{Binding SaveOnEnterCommand}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="danger" Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+            <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <sv:ConfirmDialog DataContext="{Binding Confirmation}"
+                      IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
+</UserControl>

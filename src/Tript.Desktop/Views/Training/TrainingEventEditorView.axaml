@@ -1,0 +1,106 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- TrainingEventEditor.tsx: the event dialog over a dimmed page. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:tv="using:Tript.Desktop.Views.Training"
+             x:Class="Tript.Desktop.Views.Training.TrainingEventEditorView"
+             x:DataType="vm:TrainingEventEditorViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <Border Background="#9E040509" Padding="24">
+    <Border Classes="modal" MaxWidth="768" Padding="20" VerticalAlignment="Center">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="14">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="ghost small" Content="Cancel" Command="{Binding CancelCommand}"
+                    AutomationProperties.Name="Cancel event edit" VerticalAlignment="Top" />
+            <StackPanel>
+              <TextBlock Classes="eyebrow" Text="Event palette" />
+              <TextBlock Classes="training-h3" Text="{Binding Heading}" />
+            </StackPanel>
+          </DockPanel>
+          <StackPanel Spacing="5">
+            <TextBlock Classes="field-label" Text="Name" />
+            <TextBox x:Name="NameBox" Classes="input" Text="{Binding Name}" AutomationProperties.Name="Name"
+                     tv:Enter.Command="{Binding SaveOnEnterCommand}" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto">
+            <StackPanel Spacing="5">
+              <TextBlock Classes="field-label" Text="Detection" />
+              <ComboBox Classes="select" ItemsSource="{Binding DetectionKind.Options}" SelectedItem="{Binding DetectionKind.Selected}"
+                        ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Detection" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="5">
+              <TextBlock Classes="field-label" Text="Type" />
+              <ComboBox Classes="select" ItemsSource="{Binding Type.Options}" SelectedItem="{Binding Type.Selected}"
+                        ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Type" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Spacing="5">
+              <TextBlock Classes="field-label" Text="Bookmark" />
+              <ComboBox Classes="select" ItemsSource="{Binding Bookmark.Options}" SelectedItem="{Binding Bookmark.Selected}"
+                        ItemTemplate="{StaticResource Option}" IsEnabled="{Binding IsTrigger}" AutomationProperties.Name="Bookmark" />
+            </StackPanel>
+          </Grid>
+          <Border Classes="patterns" IsVisible="{Binding IsOcr}">
+            <StackPanel Spacing="10">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="ghost small" Content="Add pattern" Command="{Binding AddPatternCommand}"
+                        VerticalAlignment="Top" Margin="10,0,0,0" />
+                <StackPanel>
+                  <TextBlock FontWeight="Bold" Text="Text patterns" />
+                  <TextBlock Classes="muted small wrap" Margin="0,4,0,0"
+                             Text="The recogniser reads the same text regardless of language; the tag just labels each wording. Any one pattern activating means this event fires. Wrap a run of words in braces, such as {name} or {name:1..4}, to match it as a variable. Use {int} for a number, or {int:1..2} to limit how many digits it has." />
+                </StackPanel>
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Patterns}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OcrPatternRowViewModel">
+                    <Grid ColumnDefinitions="240,10,*,10,Auto" Margin="0,0,0,10">
+                      <StackPanel Spacing="5">
+                        <TextBlock Classes="field-label" Text="{Binding LanguageLabel}" />
+                        <TextBox Classes="input" Text="{Binding LanguageTag}" PlaceholderText="en-US"
+                                 AutomationProperties.Name="{Binding LanguageLabel}"
+                                 tv:Enter.Command="{Binding $parent[ItemsControl].((vm:TrainingEventEditorViewModel)DataContext).SaveOnEnterCommand}" />
+                        <ComboBox Classes="select" ItemsSource="{Binding CopyLanguage.Options}" SelectedItem="{Binding CopyLanguage.Selected}"
+                                  ItemTemplate="{StaticResource Option}" AutomationProperties.Name="{Binding CopyLanguageName}"
+                                  IsVisible="{Binding $parent[ItemsControl].((vm:TrainingEventEditorViewModel)DataContext).ShowCopyLanguage}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Top">
+                        <TextBlock Classes="field-label" Text="{Binding PatternLabel}" />
+                        <TextBox Classes="input" Text="{Binding Template}" PlaceholderText="YOU DEFEATED {name:1..4}"
+                                 AutomationProperties.Name="{Binding PatternLabel}"
+                                 tv:Enter.Command="{Binding $parent[ItemsControl].((vm:TrainingEventEditorViewModel)DataContext).SaveOnEnterCommand}" />
+                      </StackPanel>
+                      <Button Grid.Column="4" Classes="ghost small" Content="Remove" Command="{Binding RemoveCommand}"
+                              AutomationProperties.Name="{Binding RemoveName}" VerticalAlignment="Top" Margin="0,22,0,0" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <CheckBox IsChecked="{Binding IncludeInAutoClips}" IsVisible="{Binding IsTrigger}" Content="Include in automatic clips" />
+          <CheckBox IsChecked="{Binding FixedPosition}" IsVisible="{Binding IsObject}" Content="Fixed position and size across samples" />
+          <StackPanel Spacing="5" IsVisible="{Binding IsSubtractor}">
+            <TextBlock Classes="field-label" Text="Subtracts event" />
+            <ComboBox Classes="select" ItemsSource="{Binding SubtractsEvent.Options}" SelectedItem="{Binding SubtractsEvent.Selected}"
+                      ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Subtracts event" />
+            <TextBlock Classes="hint" Text="One matching trigger occurrence is removed per detected subtractor instance in the same batch." />
+          </StackPanel>
+          <TextBlock Classes="error-text" Text="{Binding ValidationError}"
+                     IsVisible="{Binding ValidationError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,5,0,0">
+            <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Classes="primary" Content="Save event" Command="{Binding SaveCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Border>
+</UserControl>

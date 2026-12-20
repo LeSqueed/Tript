@@ -30,6 +30,12 @@
     <None Include="../Tript.Web/public/sounds/*.wav" LinkBase="assets/sounds"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
+  <!-- The model-training screens exist only in EnableTraining builds (TRIPT_TRAINING); their XAML
+       cannot be #if'd, so it is left out of every other build. -->
+  <ItemGroup Condition="'$(EnableTraining)' != 'true'">
+    <AvaloniaXaml Remove="Views/Training/**/*.axaml" />
+    <None Remove="Views/Training/**/*.axaml" />
+  </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>Tript.Desktop.Tests</_Parameter1>

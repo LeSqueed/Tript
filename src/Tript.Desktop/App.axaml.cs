@@ -10,6 +10,10 @@ using Serilog;
 using Tript.Desktop.ViewModels;
 using Tript.Desktop.ViewModels.Settings;
 using Tript.Desktop.Views;
+#if TRIPT_TRAINING
+using Tript.Desktop.ViewModels.Training;
+using Tript.Desktop.Views.Training;
+#endif
 
 namespace Tript.Desktop;
 
@@ -29,6 +33,10 @@ internal sealed partial class App : Application
                 Dispatcher.UIThread.Post(action);
         };
         AvaloniaXamlLoader.Load(this);
+#if TRIPT_TRAINING
+        Styles.Add(new TrainingStyles());
+        TrainingSampleCardViewModel.Decode = TrainingImages.TryDecode;
+#endif
     }
 
     public override void OnFrameworkInitializationCompleted()

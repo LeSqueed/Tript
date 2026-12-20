@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- Stands in for window.prompt (renaming a region group). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             xmlns:tv="using:Tript.Desktop.Views.Training"
+             x:Class="Tript.Desktop.Views.Training.PromptDialogView"
+             x:DataType="vm:PromptDialogViewModel">
+  <Border Background="#9E040509" Padding="24">
+    <Border Classes="modal" Width="448" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <StackPanel Spacing="14">
+        <TextBlock Classes="training-h3" Text="{Binding Title}" />
+        <TextBox x:Name="ValueBox" Classes="input" Text="{Binding Text}" AutomationProperties.Name="{Binding Title}"
+                 tv:Enter.Command="{Binding ConfirmCommand}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button Classes="primary" Content="OK" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+</UserControl>

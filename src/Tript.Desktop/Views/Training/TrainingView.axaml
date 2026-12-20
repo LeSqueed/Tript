@@ -1,0 +1,364 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- TrainingView.tsx: header and game, the contract and import panels, captured frames, the training
+     controls, publishing, and the dialogs over them. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:tv="using:Tript.Desktop.Views.Training"
+             xmlns:sv="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Training.TrainingView"
+             x:DataType="vm:TrainingViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <Panel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="40,32,40,64" Spacing="20" MaxWidth="1500">
+        <!-- Header -->
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+          <StackPanel Spacing="10" VerticalAlignment="Bottom">
+            <TextBlock Classes="eyebrow" Text="Training workspace" Margin="0" />
+            <TextBlock Classes="training-h1" Text="Build a game-specific training set" />
+            <TextBlock Classes="muted wrap" MaxWidth="672" HorizontalAlignment="Left"
+                       Text="Define the visual events, label frames from the player, and keep the model contract in one place." />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="5" Width="288" Margin="16,0,0,0" VerticalAlignment="Bottom">
+            <TextBlock Classes="field-label" Text="Game" />
+            <ComboBox Classes="select" ItemsSource="{Binding Game.Options}" SelectedItem="{Binding Game.Selected}"
+                      ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Game" />
+          </StackPanel>
+        </Grid>
+
+        <Border Classes="panel" Padding="16" IsVisible="{Binding !HasGame}">
+          <TextBlock Classes="muted" Text="No catalogue game is available for training." />
+        </Border>
+
+        <StackPanel Spacing="20" IsVisible="{Binding HasGame}">
+          <Grid ColumnDefinitions="11*,9*">
+            <!-- Contract -->
+            <Border Classes="panel" Padding="20" Margin="0,0,10,0" VerticalAlignment="Top">
+              <StackPanel Spacing="16">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="ghost small" Content="+ Add event" Command="{Binding OpenNewEventCommand}"
+                          VerticalAlignment="Bottom" Margin="12,0,0,0" />
+                  <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding ClassCountText}" Margin="12,0,0,4" />
+                  <StackPanel>
+                    <TextBlock Classes="eyebrow" Text="Contract" />
+                    <TextBlock Classes="training-h2" Text="Events and model" />
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock Classes="error-text" Text="{Binding EventError}"
+                           IsVisible="{Binding EventError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                  <TextBlock Classes="fact-name" Text="Input" />
+                  <TextBlock Grid.Column="1" Classes="fact-value" Text="{Binding ModelInput}" />
+                  <TextBlock Grid.Row="1" Classes="fact-name" Text="Runtime classes" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Classes="fact-value" Text="{Binding RuntimeClasses}" />
+                  <TextBlock Grid.Row="2" Classes="fact-name" Text="Editable samples" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Classes="fact-value" Text="{Binding EditableSamples}" />
+                  <TextBlock Grid.Row="3" Classes="fact-name" Text="Train images" />
+                  <TextBlock Grid.Row="3" Grid.Column="1" Classes="fact-value" Text="{Binding TrainImages}" />
+                  <TextBlock Grid.Row="4" Classes="fact-name" Text="Validation images" />
+                  <TextBlock Grid.Row="4" Grid.Column="1" Classes="fact-value" Text="{Binding ValidationImages}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding DatasetWarnings}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Classes="error-text" Text="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="warning-text" IsVisible="{Binding InstalledRegionsStale}"
+                           Text="Region changes are saved for future training. The installed model still uses its previous regions; train and install again to apply them at runtime." />
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                  <StackPanel Spacing="10">
+                    <StackPanel>
+                      <TextBlock Classes="eyebrow" Text="Shared crops" />
+                      <TextBlock Classes="training-h3" Text="Event folders" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Classes="input" Text="{Binding NewGroupName}" PlaceholderText="New group name"
+                               AutomationProperties.Name="New region group name"
+                               tv:Enter.Command="{Binding CreateRegionGroupCommand}" />
+                      <Button Grid.Column="1" Classes="ghost small" Margin="8,0,0,0" Content="Create group"
+                              Command="{Binding CreateRegionGroupCommand}" />
+                    </Grid>
+                    <TextBlock Classes="muted small wrap"
+                               Text="Drag an event into a folder to share its region. Drop it into Ungrouped to use its own region." />
+                    <tv:TrainingEventTreeView DataContext="{Binding Tree}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- Import -->
+            <Border Grid.Column="1" Classes="panel" Padding="20" Margin="10,0,0,0" VerticalAlignment="Stretch"
+                    DataContext="{Binding Import}" x:DataType="vm:TrainingImportViewModel">
+              <StackPanel Spacing="16">
+                <StackPanel>
+                  <TextBlock Classes="eyebrow" Text="Workspace" />
+                  <TextBlock Classes="training-h2" Text="Import an existing workspace" />
+                </StackPanel>
+                <TextBlock Classes="muted wrap"
+                           Text="Use this when you already have an event contract, model, and full-resolution labeled samples on disk." />
+                <Border Classes="raised">
+                  <StackPanel Spacing="10">
+                    <TextBlock FontWeight="Bold" Text="Expected contents" />
+                    <TextBlock Classes="muted small wrap"><Run Text="events.json" Foreground="{StaticResource AccentBrush}" FontFamily="Cascadia Mono, Consolas, monospace" /><Run Text=" and paired files in " /><Run Text="samples/" Foreground="{StaticResource AccentBrush}" FontFamily="Cascadia Mono, Consolas, monospace" /><Run Text=" are required. " /><Run Text="model.onnx" Foreground="{StaticResource AccentBrush}" FontFamily="Cascadia Mono, Consolas, monospace" /><Run Text=" is optional; " /><Run Text="dataset/" Foreground="{StaticResource AccentBrush}" FontFamily="Cascadia Mono, Consolas, monospace" /><Run Text=" is ignored." /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <StackPanel Spacing="5">
+                  <TextBlock Classes="field-label" Text="Training folder" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Classes="input" Text="{Binding SourcePath}" PlaceholderText="{Binding Placeholder}"
+                             AutomationProperties.Name="Training folder" tv:Enter.Command="{Binding ImportOnEnterCommand}" />
+                    <Button Grid.Column="1" Classes="ghost" Margin="10,0,0,0" Content="Browse" Command="{Binding BrowseCommand}" />
+                  </Grid>
+                  <TextBlock Classes="hint" Text="The selected folder is copied into this game's local workspace." />
+                </StackPanel>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="primary" Content="{Binding ImportLabel}" Command="{Binding ImportCommand}" />
+                  <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Status}" />
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Samples -->
+          <Border Classes="panel" Padding="20">
+            <StackPanel Spacing="16">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding SampleCountText}" />
+                <StackPanel>
+                  <TextBlock Classes="eyebrow" Text="Samples" />
+                  <TextBlock Classes="training-h2" Text="Captured frames" />
+                </StackPanel>
+              </DockPanel>
+              <Border Classes="empty" IsVisible="{Binding !HasSamples}">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                  <Border Classes="mark" Grid.RowSpan="2" Margin="0,0,13,0"><TextBlock Text="01" /></Border>
+                  <TextBlock Grid.Column="1" FontWeight="Bold" FontSize="16" Text="No captured frames yet" />
+                  <TextBlock Grid.Column="1" Grid.Row="1" Classes="muted small wrap" Margin="0,4,0,0"><Run Text="Open a recording, pause on the moment you want, then choose " /><Run Text="Label frame" FontWeight="Bold" /><Run Text=". The image and event palette open together." /></TextBlock>
+                </Grid>
+              </Border>
+              <StackPanel Spacing="16" IsVisible="{Binding HasSamples}">
+                <WrapPanel Orientation="Horizontal" ItemSpacing="16" LineSpacing="8">
+                  <StackPanel Spacing="5" Width="320">
+                    <TextBlock Classes="field-label" Text="Filter samples" />
+                    <TextBox Classes="input" Text="{Binding SampleFilter}" PlaceholderText="Search labels, IDs, or timestamps"
+                             AutomationProperties.Name="Filter samples" />
+                  </StackPanel>
+                  <StackPanel Spacing="5" Width="192">
+                    <TextBlock Classes="field-label" Text="Filter" />
+                    <ComboBox Classes="select" ItemsSource="{Binding SampleKind.Options}" SelectedItem="{Binding SampleKind.Selected}"
+                              ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Filter samples by kind" />
+                  </StackPanel>
+                  <TextBlock Classes="muted small" VerticalAlignment="Bottom" Margin="0,0,0,9" Text="{Binding ShowingText}" />
+                </WrapPanel>
+                <Border Classes="empty" IsVisible="{Binding NoMatches}">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                    <Border Classes="mark" Grid.RowSpan="2" Margin="0,0,13,0"><TextBlock Text="--" /></Border>
+                    <TextBlock Grid.Column="1" FontWeight="Bold" FontSize="16" Text="No samples match this filter" />
+                    <TextBlock Grid.Column="1" Grid.Row="1" Classes="muted small" Margin="0,4,0,0"
+                               Text="Try an event name, sample ID, or timestamp." />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding PageCards}" IsVisible="{Binding HasPageCards}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TrainingSampleCardViewModel">
+                      <Button Classes="sample-card" Classes.invalid="{Binding IsInvalid}" Margin="0,0,10,10"
+                              Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Id}">
+                        <StackPanel Spacing="5">
+                          <tv:AspectBox Ratio="{Binding AspectRatio}" Background="{StaticResource Base300Brush}" CornerRadius="4">
+                            <Panel>
+                              <Image Source="{Binding Image}" Stretch="Uniform" IsVisible="{Binding HasImage}" />
+                              <TextBlock Classes="muted small" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Text="{Binding Placeholder}" IsVisible="{Binding !HasImage}" />
+                            </Panel>
+                          </tv:AspectBox>
+                          <TextBlock FontWeight="Bold" Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted small" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="warning-text" Text="{Binding InvalidText}" IsVisible="{Binding IsInvalid}" />
+                          <WrapPanel MaxHeight="24" ClipToBounds="True">
+                            <Border Classes="chip muted" IsVisible="{Binding Unlabeled}"><TextBlock Text="Unlabeled" /></Border>
+                            <ItemsControl ItemsSource="{Binding Chips}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                  <Border Classes="chip"><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" /></Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </WrapPanel>
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center"
+                            AutomationProperties.Name="Sample pages">
+                  <Button Classes="ghost small" Content="Previous" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanPreviousPage}" />
+                  <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding PageText}" />
+                  <Button Classes="ghost small" Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNextPage}" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Train -->
+          <Border Classes="panel" Padding="20">
+            <StackPanel Spacing="16">
+              <StackPanel>
+                <TextBlock Classes="eyebrow" Text="Train" />
+                <TextBlock Classes="training-h2" Text="Build and activate" />
+                <TextBlock Classes="muted wrap" Margin="0,6,0,0"
+                           Text="A model can only be trained from labeled frames. It is validated against the event contract before reload." />
+                <TextBlock Classes="warning-text" Margin="0,8,0,0" Text="{Binding InvalidWarning}"
+                           IsVisible="{Binding InvalidWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+              <Border Classes="active-status" IsVisible="{Binding TrainingIsActive}">
+                <StackPanel Spacing="5">
+                  <DockPanel>
+                    <Border DockPanel.Dock="Right" Classes="badge" IsVisible="{Binding EpochBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <TextBlock Text="{Binding EpochBadge}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <Ellipse Width="9" Height="9" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                      <TextBlock FontWeight="Bold" Text="Training in progress" />
+                    </StackPanel>
+                  </DockPanel>
+                  <TextBlock Classes="muted small wrap" Text="{Binding RequestedDevice}" />
+                  <ProgressBar Classes="thin" Minimum="0" Maximum="100" Value="{Binding EpochPercent}"
+                               IsVisible="{Binding EpochBadge, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <StackPanel Spacing="5" IsVisible="{Binding Sparkline, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <tv:SparklineView Chart="{Binding Sparkline}" Height="48" AutomationProperties.Name="Training metrics per epoch" />
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                      <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ShowLossLegend}">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="muted small" Text="loss" />
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ShowMapLegend}">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="muted small" Text="{Binding AccuracyLabel}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </StackPanel>
+                  <ItemsControl ItemsSource="{Binding MetricNumbers}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel ItemSpacing="14" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="muted small" FontFeatures="+tnum" Text="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="muted small wrap" Text="{Binding StatusNote}"
+                             IsVisible="{Binding StatusNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Classes="muted small" Text="Detailed training output is in the console window." />
+                </StackPanel>
+              </Border>
+              <StackPanel Spacing="5" IsVisible="{Binding HasObjectEvents}">
+                <TextBlock Classes="field-label" Text="{Binding EpochsLabel}" />
+                <TextBox Classes="input" Text="{Binding EpochsText}" AutomationProperties.Name="{Binding EpochsLabel}" />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding HasObjectEvents}">
+                <TextBlock Classes="field-label" Text="{Binding DeviceLabel}" />
+                <ComboBox Classes="select" ItemsSource="{Binding DeviceField.Options}" SelectedItem="{Binding DeviceField.Selected}"
+                          ItemTemplate="{StaticResource Option}" AutomationProperties.Name="{Binding DeviceLabel}" />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding HasObjectEvents}">
+                <TextBlock Classes="field-label" Text="Augmentation" />
+                <ComboBox Classes="select" ItemsSource="{Binding AugmentField.Options}" SelectedItem="{Binding AugmentField.Selected}"
+                          ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Augmentation" />
+                <TextBlock Classes="hint"
+                           Text="Adds mildly distorted copies of each training crop to grow small sample sets. Validation is never augmented." />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding HasOcrEvents}">
+                <TextBlock Classes="field-label" Text="{Binding OcrEpochsLabel}" />
+                <TextBox Classes="input" Text="{Binding OcrEpochsText}" AutomationProperties.Name="{Binding OcrEpochsLabel}" />
+                <TextBlock Classes="hint" Text="The OCR recogniser fine-tunes from the pretrained PP-OCRv4 model on CPU." />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding CanPickScope}">
+                <TextBlock Classes="field-label" Text="Retrain" />
+                <ComboBox Classes="select" ItemsSource="{Binding ScopeField.Options}" SelectedItem="{Binding ScopeField.Selected}"
+                          ItemTemplate="{StaticResource Option}" AutomationProperties.Name="Retrain" />
+                <TextBlock Classes="hint"
+                           Text="This game has object and OCR events. Retrain just one; the other model is kept as installed." />
+              </StackPanel>
+              <Button Classes="primary wide" Content="Start training" Command="{Binding StartTrainingCommand}"
+                      IsEnabled="{Binding CanStartTraining}" />
+              <Button Classes="ghost wide" Content="Cancel" Command="{Binding CancelTrainingCommand}"
+                      IsEnabled="{Binding TrainingIsActive}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="progress-line" IsVisible="{Binding ShowTerminalProgress}">
+            <TextBlock TextWrapping="Wrap">
+              <Run FontWeight="Bold" Text="{Binding TerminalLabel}" />
+              <Run Text=" " />
+              <Run Text="{Binding Progress.Message}" />
+            </TextBlock>
+          </Border>
+
+          <!-- Publish -->
+          <StackPanel Spacing="16" DataContext="{Binding Publish}" x:DataType="vm:TrainingPublishViewModel">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="training-h2" Text="Publish trained model" />
+              <TextBlock Classes="muted small" Text="Credentials are used for this upload only and are not saved." />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,16,*,16,176,16,Auto">
+              <StackPanel Spacing="5">
+                <TextBlock Classes="field-label" Text="Admin username" />
+                <TextBox Classes="input" Text="{Binding Username}" AutomationProperties.Name="Admin username"
+                         tv:Enter.Command="{Binding PublishOnEnterCommand}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="5">
+                <TextBlock Classes="field-label" Text="Admin password" />
+                <TextBox Classes="input" PasswordChar="•" Text="{Binding Password}" AutomationProperties.Name="Admin password"
+                         tv:Enter.Command="{Binding PublishOnEnterCommand}" />
+              </StackPanel>
+              <StackPanel Grid.Column="4" Spacing="5">
+                <TextBlock Classes="field-label" Text="Minimum app version" />
+                <TextBox Classes="input" Text="{Binding MinimumVersion}" PlaceholderText="Optional"
+                         AutomationProperties.Name="Minimum app version" tv:Enter.Command="{Binding PublishOnEnterCommand}" />
+              </StackPanel>
+              <Button Grid.Column="6" Classes="primary" VerticalAlignment="Bottom" Content="{Binding PublishLabel}"
+                      Command="{Binding PublishCommand}" />
+            </Grid>
+            <TextBlock Classes="muted small wrap" Classes.warning-text="{Binding !MinimumVersionValid}" Text="{Binding VersionHint}" />
+            <Border Classes="progress-line" IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding Result}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <tv:TrainingSampleEditorView DataContext="{Binding SelectedSample}"
+                                 IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:TrainingEventEditorView DataContext="{Binding EventEditor}"
+                                IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:TrainingRegionEditorView DataContext="{Binding RegionEditor}"
+                                 IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:LoadingOverlayView DataContext="{Binding DeleteOverlay}"
+                           IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:LoadingOverlayView DataContext="{Binding PrepOverlay}"
+                           IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <tv:PromptDialogView DataContext="{Binding Prompt}"
+                         IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <sv:ConfirmDialog DataContext="{Binding Confirmation}"
+                      IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
+</UserControl>

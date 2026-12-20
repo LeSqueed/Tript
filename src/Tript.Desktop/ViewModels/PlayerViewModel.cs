@@ -10,6 +10,10 @@ using Tript.App;
 using Tript.Desktop.Library;
 using Tript.Desktop.Player;
 using Tript.Desktop.Player.Model;
+#if TRIPT_TRAINING
+using Tript.Desktop.Toasts;
+using Tript.Desktop.ViewModels.Training;
+#endif
 
 namespace Tript.Desktop.ViewModels;
 
@@ -44,6 +48,10 @@ internal interface IPlayerHost
     void ReviewSession(ContentItem recording)
     {
     }
+#if TRIPT_TRAINING
+
+    IToastTimers TrainingTimers => new DispatcherToastTimers();
+#endif
 }
 
 // The player screen: a port of PlayerView.tsx and its hooks. Messages and their payloads match the
@@ -150,7 +158,23 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         RebuildPlaylist();
         ResetForItem();
         TitleDraft = Title;
+#if TRIPT_TRAINING
+        Training = new PlayerTraining(host.Send, host.TrainingTimers);
+        Training.SetGame(TrainingGameId);
+#endif
     }
+
+#if TRIPT_TRAINING
+    public PlayerTraining Training { get; }
+
+    // PlayerView.tsx: item.gameId ?? item.game.
+    public string? TrainingGameId => Item.GameId ?? Item.Game;
+
+    public bool CanLabelFrame => !string.IsNullOrEmpty(TrainingGameId);
+
+    public void LabelFrame() => Training.Capture(Item, CurrentTime);
+
+#endif
 
     public ClipDialogState Dialog { get; }
 
@@ -776,6 +800,11 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
             ApplyItemAudioTracks();
         _host.ItemShown(value);
         RebuildBookmarks();
+#if TRIPT_TRAINING
+        // The constructor sets Item before Training exists.
+        Training?.SetGame(TrainingGameId);
+        OnPropertyChanged(nameof(CanLabelFrame));
+#endif
     }
 
     private void DurationsChanged()

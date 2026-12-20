@@ -7,6 +7,10 @@ using Tript.Desktop.ViewModels;
 using Tript.Desktop.ViewModels.Settings;
 using Tript.Desktop.Views;
 using Tript.Desktop.Views.Settings;
+#if TRIPT_TRAINING
+using Tript.Desktop.ViewModels.Training;
+using Tript.Desktop.Views.Training;
+#endif
 
 namespace Tript.Desktop;
 
@@ -30,11 +34,18 @@ internal sealed class ViewLocator : IDataTemplate
         CapturePageViewModel => new CapturePageView(),
         GamePageViewModel => new GamePageView(),
         HotkeysPageViewModel => new HotkeysPageView(),
+#if TRIPT_TRAINING
+        TrainingViewModel => new TrainingView(),
+#endif
         _ => new TextBlock { Text = $"No view for {param?.GetType().Name}" },
     };
 
     public bool Match(object? data) =>
         data is LibraryViewModel or SessionsViewModel or SessionClipsViewModel or PlayerViewModel or PlaceholderViewModel
             or StreamerViewModel
-            or SettingsViewModel or SettingsPageViewModel;
+            or SettingsViewModel or SettingsPageViewModel
+#if TRIPT_TRAINING
+            or TrainingViewModel
+#endif
+            ;
 }

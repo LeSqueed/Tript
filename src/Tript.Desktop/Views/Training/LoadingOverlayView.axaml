@@ -1,0 +1,38 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- ui/LoadingOverlay.tsx: shown after 250 ms, with a spinner, optional progress and Cancel. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Training"
+             x:Class="Tript.Desktop.Views.Training.LoadingOverlayView"
+             x:DataType="vm:LoadingOverlayViewModel">
+  <Border x:Name="Backdrop" Background="#B8040509" Padding="24" Opacity="0">
+    <Border Classes="modal" Width="448" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+        <Arc x:Name="Spinner" Width="26" Height="26" Margin="0,0,14,0" StartAngle="-90" SweepAngle="90"
+             Stroke="{StaticResource AccentBrush}" StrokeThickness="3" VerticalAlignment="Center">
+          <Arc.RenderTransform><RotateTransform /></Arc.RenderTransform>
+          <Arc.Styles>
+            <Style Selector="Arc">
+              <Style.Animations>
+                <Animation Duration="0:0:0.7" IterationCount="INFINITE">
+                  <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                  <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+                </Animation>
+              </Style.Animations>
+            </Style>
+          </Arc.Styles>
+        </Arc>
+        <Ellipse Width="26" Height="26" Margin="0,0,14,0" Stroke="#47f08a72" StrokeThickness="3" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+          <TextBlock Classes="training-h3" Text="{Binding Title}" />
+          <TextBlock Classes="muted small wrap" Text="{Binding Description}" />
+        </StackPanel>
+        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="thin" Margin="0,14,0,0" Minimum="0" Maximum="100"
+                     Value="{Binding ProgressValue}" IsVisible="{Binding HasProgress}" />
+        <Button Grid.Row="2" Grid.ColumnSpan="2" Classes="ghost" HorizontalAlignment="Right" Margin="0,14,0,0"
+                Content="{Binding CancelLabel}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" />
+      </Grid>
+    </Border>
+  </Border>
+</UserControl>

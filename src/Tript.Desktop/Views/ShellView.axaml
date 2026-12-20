@@ -64,7 +64,7 @@
                      TextTrimming="CharacterEllipsis" Text="{Binding PlayerTitle}" IsVisible="{Binding IsPlayer}" />
 
           <!-- RecorderBar.tsx -->
-          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+          <StackPanel x:Name="RecorderBarPanel" Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
                       DataContext="{Binding RecorderBar}" x:DataType="vm:RecorderBarViewModel">
             <TextBlock Classes="muted" VerticalAlignment="Center"
                        Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ClipJobLabel}"
@@ -78,7 +78,7 @@
                          FontFeatures="+tnum" />
             </StackPanel>
             <Button Content="Record" IsVisible="{Binding Idle}" Command="{Binding StartCommand}" />
-            <Button Content="Stop" Classes="danger" IsVisible="{Binding Recording}" Command="{Binding StopCommand}" />
+            <Button x:Name="StopButton" Content="Stop" Classes="danger" IsVisible="{Binding Recording}" Command="{Binding StopCommand}" />
           </StackPanel>
         </Grid>
       </Border>

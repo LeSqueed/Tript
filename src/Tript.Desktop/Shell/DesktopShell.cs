@@ -112,7 +112,9 @@ internal sealed class DesktopShell : IDisposable
         _host.RestartRequested += Restart;
         _host.NotificationRequested += OnNotificationRequested;
         _host.FolderPicker = PickRecordingFolder;
+#if TRIPT_TRAINING
         _host.TrainingFolderPicker = PickTrainingFolder;
+#endif
         _host.GameExecutablePicker = PickExecutable;
 
         _window.Closing += OnClosing;
@@ -155,7 +157,9 @@ internal sealed class DesktopShell : IDisposable
         _host.RestartRequested -= Restart;
         _host.NotificationRequested -= OnNotificationRequested;
         _host.FolderPicker = null;
+#if TRIPT_TRAINING
         _host.TrainingFolderPicker = null;
+#endif
         _host.GameExecutablePicker = null;
         if (OperatingSystem.IsWindows())
             SystemEvents.SessionEnding -= OnSessionEnding;
@@ -480,11 +484,13 @@ internal sealed class DesktopShell : IDisposable
         return Pick(provider => PickFolderAsync(provider, PickerLocations.RecordingFolderTitle, start));
     }
 
+#if TRIPT_TRAINING
     private string? PickTrainingFolder()
     {
         var start = PickerLocations.TrainingFolder();
         return Pick(provider => PickFolderAsync(provider, PickerLocations.TrainingFolderTitle, start));
     }
+#endif
 
     private string? PickExecutable()
     {

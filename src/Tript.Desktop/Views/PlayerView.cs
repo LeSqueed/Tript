@@ -19,6 +19,9 @@ using Tript.Desktop.Player;
 using Tript.Desktop.Player.Model;
 using Tript.Desktop.Player.Mpv;
 using Tript.Desktop.ViewModels;
+#if TRIPT_TRAINING
+using Tript.Desktop.ViewModels.Training;
+#endif
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace Tript.Desktop.Views;
@@ -87,6 +90,10 @@ internal sealed class PlayerView : UserControl
     private readonly Button _setStart = TextButton("Set start (I)", "normal");
     private readonly Button _setEnd = TextButton("Set end (O)", "normal");
     private readonly Button _clearStart = TextButton("Clear start", "ghost");
+#if TRIPT_TRAINING
+    private readonly Button _labelFrame = TextButton("Label frame", "ghost");
+    private readonly ContentControl _trainingLayer = new() { IsVisible = false };
+#endif
     private readonly TextBlock _clipHint = new() { Classes = { "muted" }, TextWrapping = TextWrapping.Wrap };
     private readonly RadioButton _modeCombine = new() { Content = "One merged clip", GroupName = "player-clip-mode", VerticalAlignment = VerticalAlignment.Center };
     private readonly RadioButton _modeSeparate = new() { Content = "Separate clips", GroupName = "player-clip-mode", VerticalAlignment = VerticalAlignment.Center };
@@ -181,6 +188,9 @@ internal sealed class PlayerView : UserControl
         _player.DurationChanged += duration => Dispatcher.UIThread.Post(() => _vm.OnDuration(duration));
         _player.PausedChanged += paused => Dispatcher.UIThread.Post(() => _vm.OnPaused(paused));
         _player.PositionChanged += OnPlayerPosition;
+#if TRIPT_TRAINING
+        _player.VideoSizeChanged += (width, height) => Dispatcher.UIThread.Post(() => _vm.Training.OnVideoSize(width, height));
+#endif
 
         var engine = new MpvPlaybackEngine(_player);
         output.Ready += () => _vm.Attach(engine);
@@ -219,6 +229,9 @@ internal sealed class PlayerView : UserControl
         if (Interlocked.Exchange(ref _released, 1) != 0)
             return;
         _vm.PropertyChanged -= OnViewModelChanged;
+#if TRIPT_TRAINING
+        _vm.Training.PropertyChanged -= OnTrainingChanged;
+#endif
         _vm.Detach();
         _videoHost.Child = null;
         _player?.Dispose();
@@ -290,6 +303,10 @@ internal sealed class PlayerView : UserControl
             button.Margin = new Thickness(0, 0, 8, 0);
             actions.Children.Add(button);
         }
+#if TRIPT_TRAINING
+        ToolTip.SetTip(_labelFrame, "Save this full frame in the training workspace");
+        actions.Children.Add(_labelFrame);
+#endif
         _footer.Children.Add(new TextBlock { Text = "Create as", VerticalAlignment = VerticalAlignment.Center, Classes = { "muted" } });
         _footer.Children.Add(_modeCombine);
         _footer.Children.Add(_modeSeparate);
@@ -363,6 +380,9 @@ internal sealed class PlayerView : UserControl
         layers.Children.Add(root);
         layers.Children.Add(_clipDialogLayer);
         layers.Children.Add(_deleteLayer);
+#if TRIPT_TRAINING
+        layers.Children.Add(_trainingLayer);
+#endif
         return layers;
     }
 
@@ -398,6 +418,10 @@ internal sealed class PlayerView : UserControl
         _setEnd.Click += (_, _) => _vm.MarkOut();
         ToolTip.SetTip(_setEnd, "End the clip where you are (O)");
         _clearStart.Click += (_, _) => _vm.ClearMarkIn();
+#if TRIPT_TRAINING
+        _labelFrame.Click += (_, _) => _vm.LabelFrame();
+        _vm.Training.PropertyChanged += OnTrainingChanged;
+#endif
         _modeCombine.IsCheckedChanged += (_, _) =>
         {
             if (!_updating && _modeCombine.IsChecked == true)
@@ -542,6 +566,9 @@ internal sealed class PlayerView : UserControl
             _setStart.IsEnabled = vm.CanMark;
             _setEnd.IsEnabled = vm.CanMark && vm.MarkInTime is not null;
             _clearStart.IsVisible = vm.MarkInTime is not null;
+#if TRIPT_TRAINING
+            UpdateLabelFrame();
+#endif
             _clipHint.Text = vm.ClipHint;
             _footer.IsVisible = vm.HasRegions;
             _modeCombine.IsChecked = vm.Dialog.Mode == ClipMode.Combine;
@@ -629,6 +656,32 @@ internal sealed class PlayerView : UserControl
             _playlist.ScrollIntoView(_vm.ItemIndex);
     }
 
+#if TRIPT_TRAINING
+    // ---- Training (usePlayerTraining) ----
+
+    private void UpdateLabelFrame()
+    {
+        _labelFrame.IsVisible = _vm.CanLabelFrame;
+        _labelFrame.IsEnabled = _vm.Training.CanCapture(_vm.DurationKnown);
+    }
+
+    private void OnTrainingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PlayerTraining.Editor))
+        {
+            var editor = _vm.Training.Editor;
+            _trainingLayer.Content = editor is null ? null : new Views.Training.TrainingSampleEditorView { DataContext = editor };
+            _trainingLayer.IsVisible = editor is not null;
+            if (editor is null)
+                Focus();
+        }
+        else
+        {
+            UpdateLabelFrame();
+        }
+    }
+
+#endif
     // ---- Dialogs ----
 
     private void UpdateDialogs()
@@ -960,6 +1013,18 @@ internal sealed class PlayerView : UserControl
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         var repeat = !_keysDown.Add(e.Key);
+#if TRIPT_TRAINING
+        // The label editor owns the keyboard while it is open; Escape closes its top layer.
+        if (_vm.Training.Editor is { } editor)
+        {
+            if (e.Key == Key.Escape)
+            {
+                editor.Escape();
+                e.Handled = true;
+            }
+            return;
+        }
+#endif
         if (_vm.DeleteConfirmation is not null)
         {
             if (e.Key == Key.Escape)
@@ -1000,6 +1065,10 @@ internal sealed class PlayerView : UserControl
     {
         if (_released != 0 || _vm.Dialog.IsOpen || _vm.DeleteConfirmation is not null)
             return;
+#if TRIPT_TRAINING
+        if (_vm.Training.Editor is not null)
+            return;
+#endif
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         if (focused is TextBox || focused is ComboBox { IsDropDownOpen: true })
             return;

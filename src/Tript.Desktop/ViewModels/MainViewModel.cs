@@ -10,6 +10,9 @@ using Tript.Desktop.Library;
 using Tript.Desktop.Player.Model;
 using Tript.Desktop.Toasts;
 using Tript.Desktop.ViewModels.Settings;
+#if TRIPT_TRAINING
+using Tript.Desktop.ViewModels.Training;
+#endif
 
 namespace Tript.Desktop.ViewModels;
 
@@ -33,6 +36,9 @@ internal enum AppRoute
     Streamer,
     Settings,
     Player,
+#if TRIPT_TRAINING
+    Training,
+#endif
 }
 
 internal enum PlayerReturnRoute
@@ -53,6 +59,9 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     private readonly NavItemViewModel _sessionsNav;
     private readonly NavItemViewModel _streamerNav;
     private readonly NavItemViewModel _settingsNav;
+#if TRIPT_TRAINING
+    private readonly NavItemViewModel _trainingNav;
+#endif
     private readonly AppToasts _appToasts;
     private SessionOrigin? _sessionOrigin;
     private bool _sessionFromPlayer;
@@ -82,6 +91,12 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     [NotifyPropertyChangedFor(nameof(CurrentPage))]
     private StreamerViewModel? _streamer;
 
+#if TRIPT_TRAINING
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentPage))]
+    private TrainingViewModel? _trainingPage;
+
+#endif
     [ObservableProperty]
     private PlayerReturnRoute _playerReturnRoute = PlayerReturnRoute.Library;
 
@@ -116,6 +131,10 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         _sessionsNav = AddNav("Sessions", "IconSessions", ShowSessions);
         _streamerNav = AddNav("Streamer", "IconStreamer", ShowStreamer);
         _settingsNav = AddNav("Settings", "IconSettings", ShowSettings);
+#if TRIPT_TRAINING
+        _trainingNav = AddNav("Training", "IconClip", ShowTraining);
+        ModelPicker = new RecordingModelPickerViewModel(Send);
+#endif
         UpdateNav();
 
         _backend.Received += OnReceived;
@@ -139,6 +158,10 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
 
     public List<NavItemViewModel> Navigation { get; } = [];
 
+#if TRIPT_TRAINING
+    public RecordingModelPickerViewModel ModelPicker { get; }
+#endif
+
     public ViewModelBase CurrentPage => Route switch
     {
         AppRoute.Player when Player is not null => Player,
@@ -146,6 +169,9 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         AppRoute.Sessions => Sessions,
         AppRoute.Streamer when Streamer is not null => Streamer,
         AppRoute.Settings => Settings,
+#if TRIPT_TRAINING
+        AppRoute.Training when TrainingPage is not null => TrainingPage,
+#endif
         _ => Library,
     };
 
@@ -290,6 +316,19 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         LeaveFor(AppRoute.Streamer);
     }
 
+#if TRIPT_TRAINING
+    // The training page mounts fresh each time, as the web's TrainingView does.
+    public void ShowTraining()
+    {
+        if (Route != AppRoute.Training || TrainingPage is null)
+        {
+            TrainingPage = new TrainingViewModel(Send, Toasts.Timers, Settings.Controller.Capabilities.Paths.TrainingFolder);
+            TrainingPage.Connect();
+        }
+        LeaveFor(AppRoute.Training);
+    }
+
+#endif
     // App.tsx: the Streamer tab exists only where OBS sharing does, and an open Streamer page goes
     // back to the library once the host says it does not.
     private bool ObsSharing => Settings.Controller.Capabilities.ObsSharing;
@@ -321,6 +360,10 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
             CloseSessionReview();
         if (route != AppRoute.Streamer)
             Streamer = null;
+#if TRIPT_TRAINING
+        if (route != AppRoute.Training)
+            TrainingPage = null;
+#endif
         Route = route;
         UpdateNav();
     }
@@ -364,6 +407,9 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
             || (Route == AppRoute.Player && PlayerReturnRoute == PlayerReturnRoute.Sessions);
         _streamerNav.IsActive = Route == AppRoute.Streamer;
         _settingsNav.IsActive = Route == AppRoute.Settings;
+#if TRIPT_TRAINING
+        _trainingNav.IsActive = Route == AppRoute.Training;
+#endif
     }
 
     private static Func<IReadOnlyList<ContentItem>, List<ContentItem>> SessionPlaylistSource(string recordingPath) =>
@@ -528,6 +574,11 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         _appToasts.OnReceived(method, content);
         Settings.OnReceived(method, content);
         Streamer?.OnReceived(method, content);
+#if TRIPT_TRAINING
+        TrainingPage?.OnReceived(method, content);
+        ModelPicker.OnReceived(method, content);
+        Player?.Training?.OnReceived(method, content);
+#endif
         switch (method)
         {
             case "state" when Messages.Read<StateMessage>(content)?.State is { } state:

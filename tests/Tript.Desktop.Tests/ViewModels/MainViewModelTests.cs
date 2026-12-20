@@ -181,4 +181,56 @@ public sealed class MainViewModelTests
         _main.Library.RequestDelete(Clip1);
         Assert.Contains("for the next 3 days", _main.Library.Confirmation!.Notice, StringComparison.Ordinal);
     }
+    // App.test.tsx: the training feature is wired into navigation, its route and the player only in
+    // training builds.
+#if TRIPT_TRAINING
+    [Fact]
+    public void WiresTheEnabledTrainingFeatureIntoNavigationItsRouteAndThePlayer()
+    {
+        _main.Connect();
+        Content(Clip1, Session2, Session1);
+        _main.Library.Recent.Single(card => card.Title == "Session 2").OpenCommand.Execute(null);
+        Assert.True(_main.Player!.CanLabelFrame);
+
+        _main.Navigation.Single(item => item.Title == "Training").SelectCommand.Execute(null);
+        Assert.IsType<Tript.Desktop.ViewModels.Training.TrainingViewModel>(_main.CurrentPage);
+    }
+
+    // RecorderBar.test.tsx: the detection-model picker while recording.
+    [Fact]
+    public void LoadsAnAvailableModelDuringARecording()
+    {
+        _main.Connect();
+        _backend.Push("state", new { state = new { recording = true, activeModelGameId = "overwatch" } });
+        _backend.Push("availableRecordingModels", new
+        {
+            models = new[] { new { gameId = "Overwatch", name = "Overwatch" }, new { gameId = "Apex", name = "Apex Legends" } },
+        });
+
+        Assert.True(_main.ModelPicker.Visible);
+        Assert.Equal("Overwatch", _main.ModelPicker.Model.Value);
+        _main.ModelPicker.Model.Pick("Apex");
+        var (method, parameters) = _backend.Sent[^1];
+        Assert.Equal("ActivateRecordingModel", method);
+        Assert.Equal("Apex", Json(parameters).GetProperty("gameId").GetString());
+    }
+
+    [Fact]
+    public void ShowsTheModelPlaceholderWhenNoModelIsActive()
+    {
+        _main.Connect();
+        _backend.Push("state", new { state = new { recording = true, activeModelGameId = (string?)null } });
+        _backend.Push("availableRecordingModels", new { models = new[] { new { gameId = "Overwatch", name = "Overwatch" } } });
+
+        Assert.Equal(string.Empty, _main.ModelPicker.Model.Value);
+        Assert.Equal("Load model…", _main.ModelPicker.Model.Selected!.Label);
+    }
+#else
+    [Fact]
+    public void OmitsTheTrainingRouteWhenTheBuildFeatureIsDisabled()
+    {
+        _main.Connect();
+        Assert.DoesNotContain(_main.Navigation, item => item.Title == "Training");
+    }
+#endif
 }

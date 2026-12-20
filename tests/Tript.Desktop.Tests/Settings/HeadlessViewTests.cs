@@ -27,8 +27,16 @@ public sealed class HeadlessSession : IDisposable
     public void Dispose() => Session.Dispose();
 }
 
+// One Avalonia application per process: every headless test class shares this session.
+[CollectionDefinition(Name)]
+public sealed class HeadlessCollection : ICollectionFixture<HeadlessSession>
+{
+    public const string Name = "Headless";
+}
+
 // The real controls over the settings view models: what a binding does that a view-model test cannot see.
-public sealed class HeadlessViewTests(HeadlessSession headless) : IClassFixture<HeadlessSession>
+[Collection(HeadlessCollection.Name)]
+public sealed class HeadlessViewTests(HeadlessSession headless)
 {
     private const long Gigabyte = 1024L * 1024 * 1024;
 

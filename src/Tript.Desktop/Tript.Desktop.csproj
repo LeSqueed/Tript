@@ -21,6 +21,13 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.9.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Caps the gen0 allocation budget at 6 MB. The default scales with the L3 cache (48 MB on a
+         desktop CPU), and the GC keeps that much committed between collections in an app that
+         allocates little; measured about -29 MB idle with a ~700-item library (docs/native-ui/PLAN.md).
+         The runtimeconfig name of DOTNET_GCgen0MaxBudget; GCgen0size has no runtimeconfig name. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="0x600000" />
+  </ItemGroup>
+  <ItemGroup>
     <AvaloniaResource Include="Assets/tript.ico" />
     <!-- Files the shell services open by path: the tray icon, the toast/notification image and the
          notification sounds. -->

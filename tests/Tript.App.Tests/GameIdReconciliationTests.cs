@@ -54,7 +54,6 @@ public sealed class GameIdReconciliationTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             gameIdAliases: new GameIdAliasStore(Path.Combine(root, "game-id-aliases.json")),

@@ -20,10 +20,6 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
     private readonly TaskCompletionSource<string?> _ready = new();
     private ClientWebSocket? _socket;
 
-    internal int UiPort { get; }
-
-    internal int ContentPort { get; }
-
     internal int ControlPort { get; }
 
     internal static int AllocateFreePort()
@@ -45,11 +41,9 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
 
     internal static bool AppHostExists => File.Exists(AppHostPath);
 
-    private AppHostDriver(Process process, int uiPort, int contentPort, int controlPort)
+    private AppHostDriver(Process process, int controlPort)
     {
         _process = process;
-        UiPort = uiPort;
-        ContentPort = contentPort;
         ControlPort = controlPort;
 
         _drain = Task.Run(async () =>
@@ -58,9 +52,9 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
             {
                 if (line.Contains("READY", StringComparison.Ordinal))
                 {
-                    UiUrl = line[line.IndexOf("READY", StringComparison.Ordinal)..]
+                    ControlUrl = line[line.IndexOf("READY", StringComparison.Ordinal)..]
                         .Split(' ', 2) is [_, var url] ? url.Trim() : string.Empty;
-                    _token = TokenFrom(UiUrl);
+                    _token = TokenFrom(ControlUrl);
                     _ready.TrySetResult(line);
                 }
             }
@@ -74,23 +68,16 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
     }
 
     internal static AppHostDriver StartFake(string contentRoot, string settingsPath, string? gameListJson = null,
-        string? webRoot = null, string? fakeRecorderSettingsTrace = null)
-        => Start(contentRoot, settingsPath, gameListJson, fake: true, webRoot, fakeRecorderSettingsTrace);
+        string? fakeRecorderSettingsTrace = null)
+        => Start(contentRoot, settingsPath, gameListJson, fake: true, fakeRecorderSettingsTrace);
 
     internal static AppHostDriver StartReal(string contentRoot, string settingsPath)
-        => Start(contentRoot, settingsPath, gameListJson: null, fake: false, webRoot: null,
-            fakeRecorderSettingsTrace: null);
+        => Start(contentRoot, settingsPath, gameListJson: null, fake: false, fakeRecorderSettingsTrace: null);
 
     private static AppHostDriver Start(string contentRoot, string settingsPath, string? gameListJson, bool fake,
-        string? webRoot, string? fakeRecorderSettingsTrace)
+        string? fakeRecorderSettingsTrace)
     {
-        var uiPort = AllocateFreePort();
-        var contentPort = AllocateFreePort();
-        while (contentPort == uiPort)
-            contentPort = AllocateFreePort();
         var controlPort = AllocateFreePort();
-        while (controlPort == uiPort || controlPort == contentPort)
-            controlPort = AllocateFreePort();
 
         var startInfo = new ProcessStartInfo
         {
@@ -120,21 +107,12 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
             startInfo.ArgumentList.Add("--game-list");
             startInfo.ArgumentList.Add(gameListJson);
         }
-        if (webRoot is not null)
-        {
-            startInfo.ArgumentList.Add("--web-root");
-            startInfo.ArgumentList.Add(webRoot);
-        }
-        startInfo.ArgumentList.Add("--ui-port");
-        startInfo.ArgumentList.Add(uiPort.ToString());
-        startInfo.ArgumentList.Add("--content-port");
-        startInfo.ArgumentList.Add(contentPort.ToString());
         startInfo.ArgumentList.Add("--control-port");
         startInfo.ArgumentList.Add(controlPort.ToString());
 
         var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("The app host could not be started.");
-        var driver = new AppHostDriver(process, uiPort, contentPort, controlPort);
+        var driver = new AppHostDriver(process, controlPort);
 
         if (!driver.WaitForReady(TimeSpan.FromSeconds(30)))
         {
@@ -151,7 +129,7 @@ internal sealed class AppHostDriver : IDisposable, IAsyncDisposable
 
     private bool WaitForReady(TimeSpan timeout) => _ready.Task.Wait(timeout);
 
-    internal string UiUrl { get; private set; } = string.Empty;
+    internal string ControlUrl { get; private set; } = string.Empty;
 
     internal string Token => _token;
 

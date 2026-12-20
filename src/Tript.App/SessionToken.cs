@@ -11,8 +11,6 @@ internal sealed class SessionToken
 {
     internal const string QueryKey = "k";
 
-    internal const string CookieName = "tript_session";
-
     private const int TokenBytes = 32;
 
     private readonly byte[] _expected;
@@ -25,9 +23,7 @@ internal sealed class SessionToken
 
     internal string Value { get; }
 
-    internal string UiUrl => BuildUiUrl(LocalPorts.Ui);
-
-    internal string BuildUiUrl(int port) => $"http://localhost:{port}/?{QueryKey}={Value}";
+    internal string ControlUrl(int port) => $"ws://localhost:{port}/?{QueryKey}={Value}";
 
     internal bool Matches(string? presented)
     {
@@ -37,35 +33,7 @@ internal sealed class SessionToken
         return CryptographicOperations.FixedTimeEquals(_expected, Encoding.UTF8.GetBytes(presented));
     }
 
-    internal bool Authorises(HttpListenerRequest request, bool acceptCookie = false)
-    {
-        if (Matches(FromQuery(request)))
-            return true;
-
-        return acceptCookie && Matches(FromCookie(request));
-    }
-
-    internal bool AuthorisesUi(HttpListenerRequest request)
-    {
-        if (Authorises(request, acceptCookie: true))
-            return true;
-
-        var referrer = request.UrlReferrer;
-        var requestUrl = request.Url;
-        if (referrer is null || requestUrl is null ||
-            Uri.Compare(referrer, requestUrl, UriComponents.SchemeAndServer,
-                UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
-        {
-            return false;
-        }
-
-        return Matches(FromQuery(referrer));
-    }
-
-    private static string? FromQuery(HttpListenerRequest request)
-    {
-        return FromQuery(request.Url);
-    }
+    internal bool Authorises(HttpListenerRequest request) => Matches(FromQuery(request.Url));
 
     private static string? FromQuery(Uri? url)
     {
@@ -90,17 +58,5 @@ internal sealed class SessionToken
         }
 
         return null;
-    }
-
-    private static string? FromCookie(HttpListenerRequest request)
-    {
-        try
-        {
-            return request.Cookies[CookieName]?.Value;
-        }
-        catch (Exception exception) when (exception is CookieException or ArgumentException)
-        {
-            return null;
-        }
     }
 }

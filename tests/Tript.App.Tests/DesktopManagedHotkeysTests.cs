@@ -23,7 +23,6 @@ public sealed class DesktopManagedHotkeysTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, new SettingsStore(new SettingsFileProvider(settingsPath)), runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

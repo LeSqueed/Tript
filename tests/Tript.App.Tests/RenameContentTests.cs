@@ -24,7 +24,6 @@ public sealed class RenameContentTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, new SettingsStore(new SettingsFileProvider(settingsPath)), runtime: null,
             new RecordingSessionTracker(),

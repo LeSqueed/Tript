@@ -25,9 +25,7 @@ public sealed class IpcLocalClientTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
-            WebUi = false,
         }, settings, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);
     }

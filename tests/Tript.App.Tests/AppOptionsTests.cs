@@ -8,19 +8,17 @@ namespace Tript.App.Tests;
 public sealed class AppOptionsTests
 {
     [Fact]
-    public void Parse_ReadsExplicitPorts()
+    public void Parse_ReadsAnExplicitControlPort()
     {
-        var options = AppOptions.Parse(["--ui-port", "9001", "--content-port", "9002", "--control-port", "9003"]);
+        var options = AppOptions.Parse(["--control-port", "9003"]);
 
         Assert.NotNull(options);
-        Assert.Equal(9001, options.UiPort);
-        Assert.Equal(9002, options.ContentPort);
         Assert.Equal(9003, options.ControlPort);
     }
 
     [Theory]
-    [InlineData("--ui-port", "abc")]
-    [InlineData("--content-port", "-1")]
+    [InlineData("--control-port", "abc")]
+    [InlineData("--control-port", "-1")]
     [InlineData("--control-port", "80.5")]
     public void Parse_RefusesAPortThatIsNotANumber(string option, string value)
     {
@@ -32,29 +30,32 @@ public sealed class AppOptionsTests
         Assert.DoesNotContain("unknown argument", error.ToString());
     }
 
-    [Fact]
-    public void Parse_RefusesAPortOutOfRange()
+    [Theory]
+    [InlineData("0")]
+    [InlineData("70000")]
+    public void Parse_RefusesAPortOutOfRange(string value)
     {
-        Assert.Throws<ArgumentException>(() => AppOptions.Parse(["--ui-port", "70000"]));
+        Assert.Throws<ArgumentException>(() => AppOptions.Parse(["--control-port", value]));
     }
 
     [Fact]
-    public void Parse_KeepsTheWebUiOnByDefault()
+    public void Parse_LeavesTheControlSocketOffUnlessTheCallerAsks()
     {
-        var options = AppOptions.Parse(["--fake-recorder"]);
-
-        Assert.NotNull(options);
-        Assert.True(options.WebUi);
+        Assert.False(AppOptions.Parse(["--fake-recorder"])!.ControlSocket);
+        Assert.True(AppOptions.Parse(["--fake-recorder"], TextWriter.Null, controlSocket: true)!.ControlSocket);
     }
 
     [Theory]
-    [InlineData(new string[0], false)]
-    [InlineData(new[] { "--web-ui" }, true)]
-    public void Parse_LetsTheNativeFrontEndTurnTheWebUiOff(string[] args, bool expected)
+    [InlineData("--web-ui")]
+    [InlineData("--control-socket")]
+    [InlineData("--web-root")]
+    [InlineData("--ui-port")]
+    [InlineData("--content-port")]
+    public void Parse_HasNoFlagForTheRemovedServersOrTheControlSocket(string flag)
     {
-        var options = AppOptions.Parse(args, TextWriter.Null, webUiByDefault: false);
+        var error = new StringWriter();
 
-        Assert.NotNull(options);
-        Assert.Equal(expected, options.WebUi);
+        Assert.Null(AppOptions.Parse([flag, "9001"], error));
+        Assert.Contains($"unknown argument '{flag}'", error.ToString());
     }
 }

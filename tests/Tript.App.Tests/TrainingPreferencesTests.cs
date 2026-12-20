@@ -162,11 +162,8 @@ public sealed class TrainingPreferencesTests
             {
                 ContentRoot = _root,
                 SettingsPath = Path.Combine(_root, "settings.json"),
-                WebRoot = _root,
                 FakeRecorder = true,
                 ControlPort = 0,
-                UiPort = 0,
-                ContentPort = 0,
             }, settings, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);
         }

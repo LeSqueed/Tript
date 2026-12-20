@@ -25,7 +25,6 @@ public sealed class FolderPickerTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = _settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

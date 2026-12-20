@@ -23,7 +23,7 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        var options = AppOptions.Parse(args);
+        var options = AppOptions.Parse(args, Console.Error, controlSocket: true);
         if (options is null)
             return 2;
 

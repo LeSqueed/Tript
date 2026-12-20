@@ -28,7 +28,6 @@ public sealed class HotkeyActionsTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, _store, runtime: null, _sessionTracker, recorderStopTimeout: TimeSpan.FromMilliseconds(50),
             storageProbe: AmpleStorage.Probe);

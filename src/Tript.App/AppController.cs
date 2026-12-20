@@ -196,7 +196,7 @@ internal sealed class AppController
             ? parsed.Segments.Select(segment => (segment.StartTime, segment.EndTime)).ToList()
             : [(parsed.StartTime, parsed.EndTime)];
 
-        var sourcePath = ContentServer.ResolveWithinRoot(effectiveRoot, parsed.FilePath);
+        var sourcePath = ContentPaths.ResolveWithinRoot(effectiveRoot, parsed.FilePath);
         if (sourcePath is null)
         {
             refusal =
@@ -269,7 +269,7 @@ internal sealed class AppController
 
     internal static string BuildClipOutputPath(CreateClipParameters parameters, string effectiveRoot)
     {
-        var sourcePath = ContentServer.ResolveWithinRoot(effectiveRoot, parameters.FilePath);
+        var sourcePath = ContentPaths.ResolveWithinRoot(effectiveRoot, parameters.FilePath);
         return BuildClipOutputPath(parameters, effectiveRoot, sourcePath);
     }
 

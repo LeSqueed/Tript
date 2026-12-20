@@ -29,7 +29,6 @@ public sealed class StoragePolicyTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, settings, runtime: null, new RecordingSessionTracker(),
             recorderStopTimeout: TimeSpan.FromMilliseconds(20), storageProbe: _probe);

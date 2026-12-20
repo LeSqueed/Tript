@@ -2,7 +2,6 @@
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
 using System.Diagnostics;
-using System.Net;
 using Tript.App.Content;
 using Tript.Media;
 using Xunit;
@@ -268,104 +267,34 @@ public sealed class ThumbnailCacheTests : IDisposable
 }
 
 [Collection(AppHostCollection.Name)]
-public sealed class ThumbnailRouteTests : IDisposable
+public sealed class ThumbnailDeletionTests
 {
-    private readonly AppHostCollectionFixture _fixture;
     private readonly string _contentRoot;
     private readonly string _settingsPath;
 
-    public ThumbnailRouteTests(AppHostCollectionFixture fixture)
+    public ThumbnailDeletionTests(AppHostCollectionFixture fixture)
     {
-        _fixture = fixture;
-        _contentRoot = fixture.NewContentRoot(nameof(ThumbnailRouteTests));
-        _settingsPath = fixture.NewSettingsPath(nameof(ThumbnailRouteTests));
+        _contentRoot = fixture.NewContentRoot(nameof(ThumbnailDeletionTests));
+        _settingsPath = fixture.NewSettingsPath(nameof(ThumbnailDeletionTests));
     }
 
-    public void Dispose()
-    {
-    }
-
-    [SkippableFact]
-    public async Task Thumbnail_route_serves_a_jpeg_and_does_not_regenerate_it()
-    {
-        if (!TryLocateFfmpeg(out var ffmpeg, out var reason))
-            throw new Xunit.SkipException(reason);
-
-        var source = Path.Combine(_contentRoot, "sessions", "source.mp4");
-        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
-        GenerateTestVideo(ffmpeg, source);
-
-        var host = AppHostDriver.StartFake(_contentRoot, _settingsPath);
-        await using var _ = host;
-
-        using (var queued = await GetAsync(host, "sessions/source.mp4"))
-            Assert.Equal(HttpStatusCode.NoContent, queued.StatusCode);
-
-        using var first = await GetUntilReadyAsync(host, "sessions/source.mp4");
-        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        Assert.Equal("image/jpeg", first.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("max-age", string.Join(' ', first.Headers.GetValues("Cache-Control")));
-
-        var bytes = await first.Content.ReadAsByteArrayAsync();
-        Assert.True(bytes.Length > 0, "the thumbnail response carried no bytes");
-
-        Assert.Equal(0xFF, bytes[0]);
-        Assert.Equal(0xD8, bytes[1]);
-
-        var cached = Path.Combine(_contentRoot, "metadata", "thumbnails", "source.mp4.jpg");
-        Assert.True(File.Exists(cached), "the thumbnail was not cached under metadata/thumbnails");
-        var written = File.GetLastWriteTimeUtc(cached);
-
-        using var second = await GetAsync(host, "sessions/source.mp4");
-        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        Assert.Equal(bytes, await second.Content.ReadAsByteArrayAsync());
-        Assert.Equal(written, File.GetLastWriteTimeUtc(cached));
-
-        await host.ShutdownAsync();
-    }
-
-    [SkippableFact]
-    public async Task Thumbnail_route_answers_204_for_a_source_it_cannot_decode_or_find()
-    {
-        var corrupt = Path.Combine(_contentRoot, "sessions", "corrupt.mp4");
-        Directory.CreateDirectory(Path.GetDirectoryName(corrupt)!);
-        await File.WriteAllTextAsync(corrupt, "this is not an mp4");
-
-        var host = AppHostDriver.StartFake(_contentRoot, _settingsPath);
-        await using var _ = host;
-
-        using (var response = await GetAsync(host, "sessions/corrupt.mp4"))
-            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-
-        using (var missing = await GetAsync(host, "sessions/nope.mp4"))
-            Assert.Equal(HttpStatusCode.NoContent, missing.StatusCode);
-
-        using (var again = await GetAsync(host, "sessions/corrupt.mp4"))
-            Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
-
-        await host.ShutdownAsync();
-    }
-
-    [SkippableFact]
+    [Fact]
     public async Task DeleteContent_removes_the_cached_thumbnail()
     {
-        if (!TryLocateFfmpeg(out var ffmpeg, out var reason))
-            throw new Xunit.SkipException(reason);
-
         var source = Path.Combine(_contentRoot, "sessions", "source.mp4");
         Directory.CreateDirectory(Path.GetDirectoryName(source)!);
-        GenerateTestVideo(ffmpeg, source);
+        await File.WriteAllTextAsync(source, "video");
+
+        var cached = Path.Combine(_contentRoot, "metadata", "thumbnails", "source.mp4.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
+        await File.WriteAllBytesAsync(cached, [0xFF, 0xD8, 0xFF, 0xD9]);
+        await File.WriteAllTextAsync($"{cached}.version", ThumbnailStore.CacheVersion);
+        File.SetLastWriteTimeUtc(cached, DateTime.UtcNow.AddMinutes(5));
 
         var host = AppHostDriver.StartFake(_contentRoot, _settingsPath);
         await using var _ = host;
         await host.ConnectWebSocketAsync();
         await DrainPushes(host, 3);
-
-        using (var response = await GetUntilReadyAsync(host, "sessions/source.mp4"))
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var cached = Path.Combine(_contentRoot, "metadata", "thumbnails", "source.mp4.jpg");
-        Assert.True(File.Exists(cached));
 
         await host.SendAsync(
             """{"method":"DeleteContent","parameters":{"fileName":"sessions/source.mp4","contentType":"recording"}}""");
@@ -376,82 +305,6 @@ public sealed class ThumbnailRouteTests : IDisposable
         Assert.False(File.Exists(cached), "the cached thumbnail must be deleted with its video");
 
         await host.ShutdownAsync();
-    }
-
-    private static Task<HttpResponseMessage> GetAsync(AppHostDriver host, string path)
-        => SendAsync(new HttpRequestMessage(HttpMethod.Get,
-            host.WithToken($"http://localhost:{host.ContentPort}/api/thumbnail/{path}")));
-
-    private static async Task<HttpResponseMessage> GetUntilReadyAsync(AppHostDriver host, string path)
-    {
-        var deadline = Stopwatch.StartNew();
-        while (deadline.Elapsed < TimeSpan.FromSeconds(15))
-        {
-            var response = await GetAsync(host, path);
-            if (response.StatusCode == HttpStatusCode.OK)
-                return response;
-            response.Dispose();
-            await Task.Delay(100);
-        }
-
-        throw new TimeoutException($"Thumbnail '{path}' was not generated within 15 seconds.");
-    }
-
-    private static async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-    {
-        using var client = new HttpClient();
-        return await client.SendAsync(request);
-    }
-
-    private static bool TryLocateFfmpeg(out string ffmpeg, out string reason)
-    {
-        try
-        {
-            (ffmpeg, _) = new FfmpegLocator().Locate();
-            reason = string.Empty;
-            return true;
-        }
-        catch (FfmpegNotFoundException exception)
-        {
-            ffmpeg = string.Empty;
-            reason = $"A real thumbnail needs ffmpeg: {exception.Message}";
-            return false;
-        }
-    }
-
-    private static void GenerateTestVideo(string ffmpeg, string path)
-    {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = ffmpeg,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (var argument in new[]
-                 {
-                     "-y", "-loglevel", "error",
-                     "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=30",
-                     "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                     path,
-                 })
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("ffmpeg could not be started to build the test source.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(TimeSpan.FromSeconds(60)))
-        {
-            try { process.Kill(entireProcessTree: true); } catch { }
-            process.WaitForExit(TimeSpan.FromSeconds(10));
-            throw new Xunit.SkipException("ffmpeg did not finish generating the test source within 60 seconds.");
-        }
-        stdout.GetAwaiter().GetResult();
-        var stderr = stderrTask.GetAwaiter().GetResult();
-        if (process.ExitCode != 0 || !File.Exists(path))
-            throw new Xunit.SkipException($"The test source could not be generated by ffmpeg: {stderr.Trim()}");
     }
 
     private static async Task DrainPushes(AppHostDriver host, int count)

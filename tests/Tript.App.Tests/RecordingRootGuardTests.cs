@@ -28,7 +28,6 @@ public sealed class RecordingRootGuardTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = _settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);
@@ -129,15 +128,13 @@ public sealed class RecordingRootGuardTests : IDisposable
     }
 
     [Fact]
-    public void ARefusedDirectory_LeavesTheEffectiveRootAndTheContentServerWhereTheyWere()
+    public void ARefusedDirectory_LeavesTheEffectiveRootWhereItWas()
     {
         var before = _host.EffectiveRoot;
-        Assert.Equal(before, _host.Content.ContentRoot);
 
         Assert.True(PointRootAt(Path.GetPathRoot(Path.GetTempPath())!));
 
         Assert.Equal(before, _host.EffectiveRoot);
-        Assert.Equal(before, _host.Content.ContentRoot);
     }
 
     [Fact]

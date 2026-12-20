@@ -29,7 +29,6 @@ public sealed class GameCatalogueTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe,
@@ -170,7 +169,6 @@ public sealed class GameCatalogueTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = settingsPath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe,

@@ -20,4 +20,4 @@ package="$(basename "$tarball" .tar.gz)"
 HOME="$work/home" sh "$work/unpacked/$package/install.sh"
 
 app="$work/home/.local/opt/tript/app"
-"$(dirname "$0")/test-app-host-ready.sh" "$app/Tript.App" "$app/dist" 90
+"$(dirname "$0")/test-app-host-ready.sh" "$app/Tript.App" 90

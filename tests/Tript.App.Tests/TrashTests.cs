@@ -27,7 +27,6 @@ public sealed class TrashTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);
@@ -414,7 +413,7 @@ public sealed class TrashTests : IDisposable
     }
 
     [Fact]
-    public void ListContent_AndTheContentServer_BothIgnoreTheTrash()
+    public void ListContent_AndPathResolution_BothIgnoreTheTrash()
     {
         var trashed = Path.Combine(_contentRoot, ".trash", "20260818-101112123-abcdef01", "files",
             "sessions", "session-1.mp4");
@@ -423,14 +422,14 @@ public sealed class TrashTests : IDisposable
 
         Assert.Empty(_host.ListContent());
 
-        Assert.Null(ContentServer.ResolveWithinRoot(_contentRoot,
+        Assert.Null(ContentPaths.ResolveWithinRoot(_contentRoot,
             ".trash/20260818-101112123-abcdef01/files/sessions/session-1.mp4"));
-        Assert.Null(ContentServer.ResolveWithinRoot(_contentRoot, ".trash"));
-        Assert.NotNull(ContentServer.ResolveWithinRoot(_contentRoot, "sessions/session-1.mp4"));
+        Assert.Null(ContentPaths.ResolveWithinRoot(_contentRoot, ".trash"));
+        Assert.NotNull(ContentPaths.ResolveWithinRoot(_contentRoot, "sessions/session-1.mp4"));
     }
 
     [Fact]
-    public void ListContent_AndTheContentServer_BothIgnoreTheReplayScratch()
+    public void ListContent_AndPathResolution_BothIgnoreTheReplayScratch()
     {
         var replay = Path.Combine(_contentRoot, ContentLayout.Scratch, "replay", "tript-replay-1.mp4");
         Directory.CreateDirectory(Path.GetDirectoryName(replay)!);
@@ -438,9 +437,9 @@ public sealed class TrashTests : IDisposable
 
         Assert.Empty(_host.ListContent());
 
-        Assert.Null(ContentServer.ResolveWithinRoot(_contentRoot, ".scratch/replay/tript-replay-1.mp4"));
-        Assert.Null(ContentServer.ResolveWithinRoot(_contentRoot, ".scratch"));
-        Assert.Null(ContentServer.ResolveWithinRoot(_contentRoot, ".scratch/replay/tript-replay-1.mp4",
+        Assert.Null(ContentPaths.ResolveWithinRoot(_contentRoot, ".scratch/replay/tript-replay-1.mp4"));
+        Assert.Null(ContentPaths.ResolveWithinRoot(_contentRoot, ".scratch"));
+        Assert.Null(ContentPaths.ResolveWithinRoot(_contentRoot, ".scratch/replay/tript-replay-1.mp4",
             allowTrash: true));
     }
 

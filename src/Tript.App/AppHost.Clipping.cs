@@ -34,7 +34,7 @@ internal sealed partial class AppHost
             return;
         }
 
-        var sourcePath = ContentServer.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
+        var sourcePath = ContentPaths.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
         if (sourcePath is null || !File.Exists(sourcePath)
             || !ContentLayout.IsSessionPath(parameters.FilePath.Replace('\\', '/')))
         {
@@ -272,7 +272,7 @@ internal sealed partial class AppHost
             return;
         }
 
-        var source = ContentServer.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
+        var source = ContentPaths.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
         if (source is null || !File.Exists(source) || !ContentLayout.IsClipPath(RelativeToRoot(source)))
         {
             PushConversionProgress(operationId, "error", "That file is not a clip or highlight inside the recording folder.");

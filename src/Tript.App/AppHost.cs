@@ -48,8 +48,6 @@ internal sealed partial class AppHost : IDisposable
 
     private readonly AppController _controller;
     private readonly IpcServer _ipc;
-    private readonly ContentServer _content;
-    private readonly UiHost _ui;
     private readonly RecordingMetadataStore _metadata;
     private readonly RecordingBookmarks _bookmarks;
     private readonly ClipTitleStore _clipTitles;
@@ -203,14 +201,12 @@ internal sealed partial class AppHost : IDisposable
         EffectiveRoot = RecordingRootPolicy.Resolve(options, settingsStore.Load());
 
         _controller = new AppController(this);
-        _ipc = new IpcServer(_controller, _token, options.ControlPort, options.UiPort);
+        _ipc = new IpcServer(_controller, _token, options.ControlPort);
         _metadata = new RecordingMetadataStore(ContentLayout.MetadataRoot(EffectiveRoot));
         _bookmarks = new RecordingBookmarks(_metadata, RelativeToRoot, PushError);
         _clipTitles = new ClipTitleStore(ContentLayout.MetadataRoot(EffectiveRoot));
         _thumbnails = new ThumbnailStore(ContentLayout.ThumbnailRoot(EffectiveRoot), CreateThumbnailExtractor);
         _trash = new TrashStore(ContentLayout.TrashRoot(EffectiveRoot));
-        _content = new ContentServer(EffectiveRoot, _token, _thumbnails, options.ContentPort);
-        _ui = new UiHost(options.WebRoot, _token, options.UiPort);
 
         _updateManager = options.DisableUpdater
             ? null
@@ -253,11 +249,7 @@ internal sealed partial class AppHost : IDisposable
 
     internal IpcServer Ipc => _ipc;
 
-    internal ContentServer Content => _content;
-
     internal ThumbnailStore Thumbnails => _thumbnails;
-
-    internal string UiUrl => _token.BuildUiUrl(_options.UiPort);
 
     internal bool IsRecording => _recorder is not null && _recorder.Snapshot.State != RecorderState.Idle;
 
@@ -288,12 +280,8 @@ internal sealed partial class AppHost : IDisposable
         try
         {
             _audioLevels.LoadDevices();
-            if (_options.WebUi)
-            {
+            if (_options.ControlSocket)
                 _ipc.Start();
-                _content.Start();
-                _ui.Start();
-            }
             _audioLevels.Start();
 
             // Startup leaves the canvas at the recording size; nothing captures until a game starts.
@@ -320,7 +308,7 @@ internal sealed partial class AppHost : IDisposable
 
             WireAutoStart();
 
-            Console.WriteLine($"READY {UiUrl}");
+            Console.WriteLine(_options.ControlSocket ? $"READY {_token.ControlUrl(_options.ControlPort)}" : "READY");
             Console.Out.Flush();
             StartDiscoveryScan();
 
@@ -457,9 +445,7 @@ internal sealed partial class AppHost : IDisposable
         }
 
         _ipc.Dispose();
-        _content.Dispose();
         _thumbnails.Dispose();
-        _ui.Dispose();
     }
 
     private void MigrateModelFolders()
@@ -708,7 +694,6 @@ internal sealed partial class AppHost : IDisposable
         if (!string.Equals(effectiveRoot, EffectiveRoot, StringComparison.Ordinal))
         {
             EffectiveRoot = effectiveRoot;
-            _content.UpdateRoot(effectiveRoot);
             _metadata.UpdateRoot(ContentLayout.MetadataRoot(effectiveRoot));
             _clipTitles.UpdateRoot(ContentLayout.MetadataRoot(effectiveRoot));
             _thumbnails.UpdateRoot(ContentLayout.ThumbnailRoot(effectiveRoot));

@@ -112,8 +112,7 @@ jobs:
         run: |
           dotnet publish src/Tript.App/Tript.App.csproj -f net10.0 -c Release `
             -r win-x64 --self-contained true -p:RestoreLockedMode=true -o publish-smoke --nologo
-          ./tests/Tript.Smoke/Test-AppHostReady.ps1 -AppHost publish-smoke/Tript.App.exe `
-            -WebRoot src/Tript.Web/dist
+          ./tests/Tript.Smoke/Test-AppHostReady.ps1 -AppHost publish-smoke/Tript.App.exe
 
       - name: Lock files are unchanged by the build
         run: git diff --exit-code -- '*packages.lock.json'

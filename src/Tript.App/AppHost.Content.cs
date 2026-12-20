@@ -22,7 +22,7 @@ internal sealed partial class AppHost
         if (parameters is null || string.IsNullOrWhiteSpace(parameters.FilePath))
             return;
 
-        var path = ContentServer.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
+        var path = ContentPaths.ResolveWithinRoot(EffectiveRoot, parameters.FilePath);
         if (path is null || !File.Exists(path))
         {
             PushError("That file is not inside the recording folder or no longer exists.");

@@ -39,9 +39,9 @@ internal sealed class BackendHost : IDisposable
         return backend;
     }
 
-    // The same rule the content server applies to a request path, so the player opens nothing
+    // The same rule every library command applies to a wire path, so the player opens nothing
     // outside the recording folder.
-    public string? ResolveRecording(string wirePath) => ContentServer.ResolveWithinRoot(RecordingRoot, wirePath);
+    public string? ResolveRecording(string wirePath) => ContentPaths.ResolveWithinRoot(RecordingRoot, wirePath);
 
     // Returns false when the host had to be abandoned; the caller then ends the process.
     public bool Stop()

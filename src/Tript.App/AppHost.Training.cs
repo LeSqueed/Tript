@@ -199,7 +199,7 @@ internal sealed partial class AppHost
         if (parameters is null)
             throw new ArgumentException("Training sample parameters are required.");
         var workspace = TrainingWorkspaceEditor.EnsureWorkspace(parameters.GameId);
-        var sourcePath = ContentServer.ResolveWithinRoot(EffectiveRoot, parameters.FilePath)
+        var sourcePath = ContentPaths.ResolveWithinRoot(EffectiveRoot, parameters.FilePath)
             ?? throw new InvalidDataException("The sample source is not inside the recording folder.");
         var tools = _libraryTools.Value
             ?? throw new InvalidOperationException("FFmpeg and ffprobe are required to capture training samples.");

@@ -22,7 +22,6 @@ public sealed class AutomaticUpdateConsentTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(), recorderStopTimeout: TimeSpan.FromMilliseconds(50),
             storageProbe: AmpleStorage.Probe);

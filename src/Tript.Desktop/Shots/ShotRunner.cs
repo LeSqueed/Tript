@@ -41,7 +41,7 @@ internal static class ShotRunner
         hostArgs.AddRange(["--fake-recorder", "--disable-updater", "--settings-path", settings,
             "--log-dir", Path.Combine(work, "logs")]);
 
-        var options = AppOptions.Parse([.. hostArgs], Console.Error, webUiByDefault: false);
+        var options = AppOptions.Parse([.. hostArgs], Console.Error);
         if (options is null)
             return 2;
 

@@ -140,7 +140,6 @@ public sealed class HotkeySettingsUpdateTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = _settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

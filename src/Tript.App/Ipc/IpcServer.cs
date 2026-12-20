@@ -13,10 +13,11 @@ using Tript.App;
 
 namespace Tript.App.Ipc;
 
+// The control socket serves only the headless Tript.App and its out-of-process clients (tests, smoke
+// runs); the native UI attaches in-process instead and never starts it.
 internal sealed class IpcServer : IDisposable
 {
     private readonly int _port;
-    private readonly string[] _allowedOrigins;
 
     private readonly AppController _controller;
     private readonly SessionToken _token;
@@ -33,13 +34,11 @@ internal sealed class IpcServer : IDisposable
     private int _shutdownRequested;
     private int _disposed;
 
-    public IpcServer(AppController controller, SessionToken token, int port = LocalPorts.ControlSocket,
-        int uiPort = LocalPorts.Ui)
+    public IpcServer(AppController controller, SessionToken token, int port = LocalPorts.ControlSocket)
     {
         _controller = controller;
         _token = token;
         _port = port;
-        _allowedOrigins = LocalPorts.OriginsFor(uiPort);
         _shutdown = _cts.Token;
     }
 
@@ -81,7 +80,7 @@ internal sealed class IpcServer : IDisposable
                     continue;
                 }
 
-                if (!IsOriginAllowed(context.Request.Headers["Origin"]))
+                if (!AdmitsOrigin(context.Request.Headers["Origin"]))
                 {
                     context.Response.StatusCode = 403;
                     context.Response.Close();
@@ -137,12 +136,9 @@ internal sealed class IpcServer : IDisposable
         }
     }
 
-    private bool IsOriginAllowed(string? origin) => IsAllowedOrigin(origin, _allowedOrigins);
-
-    internal static bool IsAllowedOrigin(string? origin) => IsAllowedOrigin(origin, LocalPorts.UiOrigins);
-
-    internal static bool IsAllowedOrigin(string? origin, IReadOnlyCollection<string> allowed) =>
-        string.IsNullOrEmpty(origin) || allowed.Contains(origin, StringComparer.OrdinalIgnoreCase);
+    // No browser page is a client any more, so any Origin header means a web page is trying to reach
+    // the socket; refusing it keeps that true even if the key leaks into one.
+    internal static bool AdmitsOrigin(string? origin) => origin is null;
 
     internal async Task DispatchAsync(ClientConnection client, string method, JsonElement? parameters)
     {

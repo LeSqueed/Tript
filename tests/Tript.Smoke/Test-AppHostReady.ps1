@@ -10,7 +10,6 @@
 
 param(
     [Parameter(Mandatory = $true)][string]$AppHost,
-    [Parameter(Mandatory = $true)][string]$WebRoot,
     [int]$TimeoutSeconds = 60
 )
 
@@ -33,8 +32,7 @@ $arguments = @(
     "--content-root", "`"$(Join-Path $work "content")`"",
     "--settings-path", "`"$(Join-Path $work "settings.json")`"",
     "--log-dir", "`"$(Join-Path $work "logs")`"",
-    "--web-root", "`"$WebRoot`"",
-    "--ui-port", (Get-FreePort), "--content-port", (Get-FreePort), "--control-port", (Get-FreePort)
+    "--control-port", (Get-FreePort)
 ) -join " "
 
 $start = New-Object System.Diagnostics.ProcessStartInfo
@@ -50,7 +48,7 @@ $ready = $false
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 while ((Get-Date) -lt $deadline -and -not $process.HasExited) {
     $line = $process.StandardOutput.ReadLineAsync()
-    if ($line.Wait(2000) -and $line.Result -and $line.Result.StartsWith("READY")) {
+    if ($line.Wait(2000) -and $line.Result -and $line.Result.StartsWith("READY ws://localhost:")) {
         $ready = $true
         break
     }

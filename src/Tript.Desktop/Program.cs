@@ -45,9 +45,7 @@ internal static class Program
             args.Contains(ShellIdentity.DevelopmentIdentityArgument, StringComparer.Ordinal));
         args = args.Where(argument => argument != ShellIdentity.DevelopmentIdentityArgument).ToArray();
 
-        // The native UI replaces the web one; --web-ui brings the servers back so the React UI can run
-        // against the same host side by side.
-        var options = AppOptions.Parse(args, Console.Error, webUiByDefault: false);
+        var options = AppOptions.Parse(args, Console.Error);
         if (options is null)
             return 2;
 

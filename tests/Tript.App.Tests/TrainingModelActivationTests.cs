@@ -109,7 +109,6 @@ public sealed class TrainingModelActivationTests
         {
             ContentRoot = root,
             SettingsPath = settingsPath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, tracker,
             storageProbe: AmpleStorage.Probe);
@@ -225,7 +224,6 @@ public sealed class TrainingModelActivationTests
         {
             ContentRoot = root,
             SettingsPath = settingsPath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

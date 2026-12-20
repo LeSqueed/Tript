@@ -254,7 +254,7 @@ internal sealed partial class AppHost
 
     private string? ResolveContentFile(string fileName)
     {
-        var candidate = _content.ResolveWithinRoot(fileName);
+        var candidate = ContentPaths.ResolveWithinRoot(EffectiveRoot, fileName);
         if (candidate is null || !File.Exists(candidate))
             return null;
         return candidate;

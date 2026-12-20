@@ -28,7 +28,7 @@ internal static class RecordingRootPolicy
         if (Path.GetPathRoot(full) is { } root &&
             string.Equals(Path.TrimEndingDirectorySeparator(root), full, StringComparison.Ordinal))
         {
-            return "a filesystem root would expose the whole machine over the content server";
+            return "a filesystem root would put the whole machine within reach of the library's file commands";
         }
 
         foreach (var folder in new[]
@@ -44,7 +44,7 @@ internal static class RecordingRootPolicy
 
             var sensitive = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
             if (IsAtOrAbove(full, sensitive))
-                return $"it contains '{sensitive}', which would expose it over the content server";
+                return $"it contains '{sensitive}', which would put it within reach of the library's file commands";
         }
 
         return null;

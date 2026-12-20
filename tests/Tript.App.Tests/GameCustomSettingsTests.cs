@@ -34,7 +34,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);
@@ -122,7 +121,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -161,7 +159,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -200,7 +197,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -247,7 +243,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -282,7 +277,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -314,7 +308,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -384,7 +377,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = root,
             SettingsPath = store.FilePath,
-            WebRoot = root,
             FakeRecorder = true,
         }, store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -480,7 +472,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = _store.FilePath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);
@@ -536,7 +527,6 @@ public sealed class GameCustomSettingsTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = _store.FilePath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(), resolverClient: resolver,
             storageProbe: AmpleStorage.Probe);

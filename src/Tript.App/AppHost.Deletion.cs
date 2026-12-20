@@ -96,7 +96,7 @@ internal sealed partial class AppHost
                 if (trashedNames.Contains(fileName))
                     continue;
 
-                var video = _content.ResolveWithinRoot(path);
+                var video = ContentPaths.ResolveWithinRoot(EffectiveRoot, path);
                 if (video is not null && File.Exists(video))
                     continue;
 
@@ -113,7 +113,7 @@ internal sealed partial class AppHost
         IReadOnlyList<(string ClipFileName, ClipTitleRecord Record)> clipRecords,
         HashSet<string> referencedSources, HashSet<string> processed, ClipTitleRecord? enumeratedClipRecord = null)
     {
-        var target = _content.ResolveWithinRoot(item.FileName);
+        var target = ContentPaths.ResolveWithinRoot(EffectiveRoot, item.FileName);
         if (target is null || !processed.Add(target))
             return;
 

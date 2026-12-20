@@ -171,7 +171,7 @@ internal sealed class TrashStore
             foreach (var file in stored)
             {
                 var relative = RekeyLeaf(Path.GetRelativePath(filesRoot, file), originalName, restoredName);
-                var target = ContentServer.ResolveWithinRoot(effectiveRoot, ToWirePath(relative));
+                var target = ContentPaths.ResolveWithinRoot(effectiveRoot, ToWirePath(relative));
                 if (target is null)
                 {
                     Log.Warning("{Path} does not resolve inside the recording folder, so it stays in the trash.", relative);
@@ -315,7 +315,7 @@ internal sealed class TrashStore
                 return null;
         }
 
-        var resolved = ContentServer.ResolveWithinRoot(Root, entryId, allowTrash: true);
+        var resolved = ContentPaths.ResolveWithinRoot(Root, entryId, allowTrash: true);
         return resolved is null || string.Equals(resolved, Root, StringComparison.Ordinal) ? null : resolved;
     }
 

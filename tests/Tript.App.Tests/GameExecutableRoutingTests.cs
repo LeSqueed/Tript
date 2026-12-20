@@ -27,7 +27,6 @@ public sealed class GameExecutableRoutingTests : IDisposable
         {
             ContentRoot = _contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = _contentRoot,
             FakeRecorder = true,
         }, _store, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

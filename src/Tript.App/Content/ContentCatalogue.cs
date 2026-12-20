@@ -143,7 +143,7 @@ internal sealed class ContentCatalogue
         if (string.IsNullOrWhiteSpace(sourcePath))
             return null;
 
-        var absolutePath = ContentServer.ResolveWithinRoot(root, sourcePath.Trim().Replace('\\', '/'));
+        var absolutePath = ContentPaths.ResolveWithinRoot(root, sourcePath.Trim().Replace('\\', '/'));
         return absolutePath is null ? null : ContentLayout.ToWirePath(root, absolutePath);
     }
 

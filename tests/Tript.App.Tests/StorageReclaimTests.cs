@@ -29,7 +29,6 @@ public sealed class StorageReclaimTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, _settings, runtime: null, new RecordingSessionTracker(), storageProbe: _probe);
     }

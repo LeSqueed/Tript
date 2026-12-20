@@ -14,17 +14,11 @@ internal sealed class AppOptions
 
     public string SettingsPath { get; init; } = Settings.SettingsFilePaths.SettingsPath;
 
-    public string WebRoot { get; init; } = string.Empty;
-
     public bool FakeRecorder { get; init; }
 
     public bool DisableUpdater { get; init; }
 
     public bool StartedByWindows { get; init; }
-
-    public int UiPort { get; init; } = LocalPorts.Ui;
-
-    public int ContentPort { get; init; } = LocalPorts.Content;
 
     public int ControlPort { get; init; } = LocalPorts.ControlSocket;
 
@@ -35,28 +29,22 @@ internal sealed class AppOptions
 
     public bool VerboseLog { get; init; }
 
-    // Serves the React UI, the content server and the control socket. The native front end turns it
-    // off and asks for it back with --web-ui; Tript.App and Tript.Shell keep it on.
-    public bool WebUi { get; init; } = true;
+    // Only the headless Tript.App opens the control socket; the native UI talks to its host in-process
+    // and must never listen on it. Deliberately not a command-line flag.
+    public bool ControlSocket { get; init; }
 
     public static AppOptions? Parse(string[] args) => Parse(args, Console.Error);
 
-    internal static AppOptions? Parse(string[] args, TextWriter errors) => Parse(args, errors, webUiByDefault: true);
-
-    internal static AppOptions? Parse(string[] args, TextWriter errors, bool webUiByDefault)
+    internal static AppOptions? Parse(string[] args, TextWriter errors, bool controlSocket = false)
     {
         string contentRoot = Tript.Settings.RecordingLocations.DefaultDirectory();
         var settingsPath = Settings.SettingsFilePaths.SettingsPath;
-        string webRoot = DefaultWebRoot();
         var fakeRecorder = false;
         var disableUpdater = false;
         var startedByWindows = false;
         string? gameListJson = null;
         string? logDirectory = null;
         var verboseLog = false;
-        var webUi = webUiByDefault;
-        var uiPort = LocalPorts.Ui;
-        var contentPort = LocalPorts.Content;
         var controlPort = LocalPorts.ControlSocket;
 
         for (var index = 0; index < args.Length; index++)
@@ -68,9 +56,6 @@ internal sealed class AppOptions
                     break;
                 case "--settings-path" when index + 1 < args.Length:
                     settingsPath = args[++index];
-                    break;
-                case "--web-root" when index + 1 < args.Length:
-                    webRoot = args[++index];
                     break;
                 case "--fake-recorder":
                     fakeRecorder = true;
@@ -90,17 +75,6 @@ internal sealed class AppOptions
                 case "--verbose-log":
                     verboseLog = true;
                     break;
-                case "--web-ui":
-                    webUi = true;
-                    break;
-                case "--ui-port" when index + 1 < args.Length:
-                    if (!TryParsePort(args[index], args[++index], out uiPort, errors))
-                        return null;
-                    break;
-                case "--content-port" when index + 1 < args.Length:
-                    if (!TryParsePort(args[index], args[++index], out contentPort, errors))
-                        return null;
-                    break;
                 case "--control-port" when index + 1 < args.Length:
                     if (!TryParsePort(args[index], args[++index], out controlPort, errors))
                         return null;
@@ -109,9 +83,8 @@ internal sealed class AppOptions
                 case "-h":
                     Console.WriteLine(
                         "Usage: Tript.App [--content-root <dir>] [--settings-path <file>] " +
-                        "[--web-root <dir>] [--fake-recorder] [--disable-updater] [--startup] " +
-                        "[--game-list <json>] [--log-dir <dir>] [--verbose-log] [--web-ui] [--ui-port <port>] [--content-port <port>] "
-                        + "[--control-port <port>]");
+                        "[--fake-recorder] [--disable-updater] [--startup] " +
+                        "[--game-list <json>] [--log-dir <dir>] [--verbose-log] [--control-port <port>]");
                     return null;
                 default:
                     errors.WriteLine($"Tript.App: unknown argument '{args[index]}'.");
@@ -123,16 +96,13 @@ internal sealed class AppOptions
         {
             ContentRoot = contentRoot,
             SettingsPath = settingsPath,
-            WebRoot = webRoot,
             FakeRecorder = fakeRecorder,
             DisableUpdater = disableUpdater,
             StartedByWindows = startedByWindows,
             GameListJson = gameListJson,
             LogDirectory = logDirectory,
             VerboseLog = verboseLog,
-            WebUi = webUi,
-            UiPort = uiPort,
-            ContentPort = contentPort,
+            ControlSocket = controlSocket,
             ControlPort = controlPort,
         };
 
@@ -149,24 +119,13 @@ internal sealed class AppOptions
         return false;
     }
 
-    internal static string DefaultWebRoot()
-    {
-        var published = Path.Combine(AppContext.BaseDirectory, "dist");
-        if (Directory.Exists(published))
-            return published;
-
-        var dev = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Tript.Web", "dist");
-        return dev;
-    }
-
     private void Validate()
     {
         if (string.IsNullOrWhiteSpace(ContentRoot))
             throw new ArgumentException("The content root must not be empty.");
 
-        var ports = new[] { UiPort, ContentPort, ControlPort };
-        if (ports.Any(port => port is < 1 or > 65535) || ports.Distinct().Count() != ports.Length)
-            throw new ArgumentException("The IPC ports must be distinct values between 1 and 65535.");
+        if (ControlPort is < 1 or > 65535)
+            throw new ArgumentException("The control port must be between 1 and 65535.");
     }
 
     internal static List<GameInfo> LoadCatalogue(Settings.Settings settings, string? overrideJson,

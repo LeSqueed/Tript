@@ -401,8 +401,8 @@ cut-release:
 	git push origin "v$$next"
 
 # ---- run ----
-# The app host is headless: it prints READY on stdout and serves its UI over HTTP. There is no
-# window; the URL is printed on stdout and no browser is opened. Use FAKE_RECORDER=false to record
+# The app host is headless: it prints READY on stdout with its control socket URL. There is no
+# window and no browser UI. Use FAKE_RECORDER=false to record
 # with real OBS (needs a display server and a system obs-studio install). `run` prefers the desktop
 # app when it has been built (make desktop) and falls back to the headless host otherwise.
 run:
@@ -412,8 +412,8 @@ run:
 	else \
 		echo "No shell binary at $(SHELL_BIN); falling back to headless host."; \
 		cd $(PUBLISH_DIR) && ./Tript.App $$([ "$(FAKE_RECORDER)" = "true" ] && echo --fake-recorder) \
-			& echo "Tript is up: open the URL on the host's own READY line above (Ctrl-C to stop)."; \
-		echo "The bare http://localhost:8892/ is refused: the UI needs the per-launch key on that line."; \
+			& echo "Tript is up headless (Ctrl-C to stop); its control socket URL is on the READY line above."; \
+		echo "A client must present the per-launch key on that line; a bare ws://localhost:8894/ is refused."; \
 		wait; \
 	fi
 

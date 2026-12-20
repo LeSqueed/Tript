@@ -27,7 +27,6 @@ public sealed class ClipQueueTests : IDisposable
         {
             ContentRoot = _root,
             SettingsPath = settingsPath,
-            WebRoot = _root,
             FakeRecorder = true,
         }, settings, runtime: null, new RecordingSessionTracker(),
             storageProbe: AmpleStorage.Probe);

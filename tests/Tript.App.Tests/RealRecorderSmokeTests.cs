@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using System.Text.Json;
 using Tript.Obs;
 using Xunit;
@@ -30,7 +27,7 @@ public sealed class RealRecorderSmokeTests : IDisposable
     }
 
     [SkippableFact]
-    public async Task Real_recording_writes_an_mp4_and_the_content_server_serves_it()
+    public async Task Real_recording_writes_an_mp4()
     {
         if (!CanRunRealRecording(out var reason))
             throw new Xunit.SkipException(reason);
@@ -55,11 +52,6 @@ public sealed class RealRecorderSmokeTests : IDisposable
         Assert.NotEmpty(files);
         var recorded = files.Single();
         Assert.True(new FileInfo(recorded).Length > 0, "The recorded file is empty.");
-
-        var relative = Path.GetRelativePath(_contentRoot, recorded).Replace(Path.DirectorySeparatorChar, '/');
-        var range = await RawRangeAsync(host, relative, "bytes=0-0");
-        Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
-        Assert.StartsWith("bytes 0-0/", range.ContentRange);
 
         await host.ShutdownAsync();
     }
@@ -112,32 +104,5 @@ public sealed class RealRecorderSmokeTests : IDisposable
         }
 
         throw new InvalidOperationException("The host never pushed 'state'.");
-    }
-
-    private static async Task<(HttpStatusCode StatusCode, string ContentRange)> RawRangeAsync(
-        AppHostDriver host, string path, string range)
-    {
-        using var client = new TcpClient();
-        await client.ConnectAsync("localhost", host.ContentPort);
-        await using var stream = client.GetStream();
-        var request = $"GET {host.WithToken($"/api/content/{path}")} HTTP/1.1\r\nHost: localhost:{host.ContentPort}\r\nRange: {range}\r\nConnection: close\r\n\r\n";
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(request));
-
-        using var ms = new MemoryStream();
-        var buffer = new byte[4096];
-        int read;
-        while ((read = await stream.ReadAsync(buffer)) > 0)
-            ms.Write(buffer, 0, read);
-
-        var responseText = Encoding.ASCII.GetString(ms.ToArray());
-        var statusLine = responseText.Split('\r', '\n').First();
-        var code = int.Parse(statusLine.Split(' ')[1]);
-        var contentRange = responseText
-            .Split("\r\n")
-            .FirstOrDefault(line => line.StartsWith("Content-Range:", StringComparison.OrdinalIgnoreCase))
-            ?.Substring("Content-Range:".Length)
-            .Trim() ?? string.Empty;
-
-        return ((HttpStatusCode)code, contentRange);
     }
 }

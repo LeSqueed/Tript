@@ -7,12 +7,11 @@
 # on a developer machine never touches the real user's settings, recordings or logs.
 set -euo pipefail
 
-usage() { echo "Usage: $0 <path-to-Tript.App> <web-root> [timeout-seconds]" >&2; exit 2; }
-[[ $# -ge 2 ]] || usage
+usage() { echo "Usage: $0 <path-to-Tript.App> [timeout-seconds]" >&2; exit 2; }
+[[ $# -ge 1 ]] || usage
 
 app_host="$1"
-web_root="$2"
-timeout_seconds="${3:-60}"
+timeout_seconds="${2:-60}"
 [[ -x "$app_host" ]] || { echo "The app host was not found at $app_host." >&2; exit 1; }
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/tript-smoke-XXXXXX")"
@@ -28,14 +27,13 @@ free_port() {
     --content-root "$work/content" \
     --settings-path "$work/settings.json" \
     --log-dir "$work/logs" \
-    --web-root "$web_root" \
-    --ui-port "$(free_port)" --content-port "$(free_port)" --control-port "$(free_port)" \
+    --control-port "$(free_port)" \
     >"$work/stdout" 2>"$work/stderr" &
 pid=$!
 
 deadline=$((SECONDS + timeout_seconds))
 while ((SECONDS < deadline)); do
-    if grep -q '^READY' "$work/stdout"; then
+    if grep -q '^READY ws://localhost:' "$work/stdout"; then
         echo "The app host reached READY."
         exit 0
     fi

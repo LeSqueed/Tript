@@ -1,0 +1,142 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/StoragePage.tsx with storage/StorageBar.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Settings.StoragePageView"
+             x:DataType="vm:StoragePageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="16">
+    <Border Classes="panel" Padding="16">
+      <StackPanel Spacing="12">
+        <WrapPanel>
+          <Ellipse Classes="status-dot" Margin="0,0,8,0" VerticalAlignment="Center" Classes.success="{Binding ToneSuccess}"
+                   Classes.warning="{Binding ToneWarning}" Classes.error="{Binding ToneError}" />
+          <TextBlock Text="{Binding Headline}" FontWeight="Bold" FontSize="{StaticResource TextH2}" Margin="0,0,16,0"
+                     VerticalAlignment="Center" />
+          <TextBlock Classes="muted small" Text="{Binding FreeText}" IsVisible="{Binding ShowFreeText}" VerticalAlignment="Center" />
+        </WrapPanel>
+        <TextBlock Classes="muted small" Text="{Binding ScratchWarning}" IsVisible="{Binding ShowScratchWarning}" />
+        <StackPanel Spacing="12" IsVisible="{Binding HasReport}">
+          <views:StorageBar Height="14" Segments="{Binding Segments}" ToolTip.Tip="{Binding BarLabel}" />
+          <ItemsControl ItemsSource="{Binding Segments}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StorageBarSegment">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8" ToolTip.Tip="{Binding Tip}">
+                  <Border Width="10" Height="10" CornerRadius="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                          Background="{Binding Kind, Converter={x:Static views:SegmentBrushConverter.Instance}}" />
+                  <TextBlock FontSize="12" Foreground="{StaticResource MutedStrongBrush}" Text="{Binding Label}" />
+                  <TextBlock FontSize="12" FontFeatures="+tnum" Text="{Binding Size}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <TextBlock Classes="muted small" Text="Working out what is using the recording folder..." IsVisible="{Binding WaitingForReport}" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Recording folder" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Classes="input" Text="{Binding OutputDirectory}" PlaceholderText="{Binding OutputDirectoryPlaceholder}" />
+        <Button Grid.Column="1" Content="Browse" Command="{Binding BrowseCommand}"
+                ToolTip.Tip="Choose the recording folder with a native picker" />
+      </Grid>
+      <TextBlock Classes="hint" Text="{Binding OutputDirectoryHint}" />
+    </StackPanel>
+
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Keep this much free" />
+      <TextBox Classes="input" Text="{Binding ReservedGigabytes}" views:Commit.Command="{Binding CommitReservedCommand}" />
+      <TextBlock Classes="muted small" Text="GB" />
+      <TextBlock Classes="hint" Text="Tript stops filling the drive once this much space is left, so Windows and your games keep working." />
+    </StackPanel>
+
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="When the drive is nearly full" />
+      <Border Classes="segmented">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Classes="segment" GroupName="whenFull" Content="Pause recording"
+                       IsChecked="{Binding WhenFullPause, Mode=OneWay}" Command="{Binding ChooseWhenFullCommand}"
+                       CommandParameter="PauseRecording" />
+          <RadioButton Classes="segment" GroupName="whenFull" Content="Remove the oldest"
+                       IsChecked="{Binding WhenFullReclaim, Mode=OneWay}" Command="{Binding ChooseWhenFullCommand}"
+                       CommandParameter="ReclaimOldest" />
+        </StackPanel>
+      </Border>
+      <TextBlock Classes="hint" Text="{Binding WhenFullDetail}" />
+    </StackPanel>
+
+    <StackPanel Spacing="12">
+      <CheckBox Classes="toggle" IsChecked="{Binding KeepSharingWhenFull}"
+                Content="Keep sharing the game picture with OBS when recording is on hold" />
+      <TextBlock Classes="muted small" Text="Sharing writes nothing to disk, so your stream keeps its picture even when Tript cannot record." />
+    </StackPanel>
+
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Empty the trash after" />
+      <ComboBox Classes="select" ItemsSource="{Binding TrashRetentionField.Options}" SelectedItem="{Binding TrashRetentionField.Selected}"
+                ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="Deleted items are removed from the trash permanently after this time. Never keeps them until you clear the trash by hand." />
+    </StackPanel>
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Free up space" />
+        <TextBlock Classes="muted small" Text="Freeing up space empties the trash first, then removes the oldest sessions. Favourites are never removed." />
+        <WrapPanel>
+          <Button Margin="0,0,8,0" Content="Free up space now" Command="{Binding FreeUpSpaceCommand}" />
+          <Button Margin="0,0,8,0" Classes="danger-outline" Content="Clear trash" Command="{Binding ClearTrashCommand}"
+                  IsEnabled="{Binding CanClearTrash}" />
+          <Button Content="Recount" Command="{Binding RecountCommand}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="section-rule" IsVisible="{Binding HasGames}">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Space per game" />
+        <StackPanel>
+          <Grid ColumnDefinitions="2*,*,*,*,*" Margin="0,0,0,6">
+            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedStrongBrush}" Text="Game" />
+            <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedStrongBrush}" Text="Sessions" />
+            <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedStrongBrush}" Text="Highlights" />
+            <TextBlock Grid.Column="3" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedStrongBrush}" Text="Clips" />
+            <TextBlock Grid.Column="4" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedStrongBrush}" Text="Total" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Games}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StorageGameRow">
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+                  <Grid ColumnDefinitions="2*,*,*,*,*">
+                    <TextBlock FontSize="12" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" FontSize="12" Text="{Binding Sessions}" />
+                    <TextBlock Grid.Column="2" FontSize="12" Text="{Binding Highlights}" />
+                    <TextBlock Grid.Column="3" FontSize="12" Text="{Binding Clips}" />
+                    <TextBlock Grid.Column="4" FontSize="12" Text="{Binding Total}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <WrapPanel IsVisible="{Binding CanExpandGames}">
+          <Button Content="{Binding ShowAllGamesText}" Command="{Binding ToggleGamesCommand}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

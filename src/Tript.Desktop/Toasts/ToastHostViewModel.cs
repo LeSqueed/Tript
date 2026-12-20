@@ -39,6 +39,8 @@ internal sealed class ToastHostViewModel
         _timers = timers ?? new DispatcherToastTimers();
     }
 
+    public IToastTimers Timers => _timers;
+
     public IReadOnlyList<ToastItem> Items => _items;
 
     // What is on screen (waiting toasts are not), oldest first.

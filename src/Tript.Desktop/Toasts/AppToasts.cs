@@ -2,12 +2,14 @@
 // Copyright (c) 2026 LeSqueed and the Tript contributors
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Tript.Desktop.Library;
+using Tript.Desktop.Settings;
 
 namespace Tript.Desktop.Toasts;
 
 // The host messages that become toasts: ErrorToasts, WarningToasts, GameAddedToasts,
-// GameCandidateToasts, UpdateToasts and StorageToasts, with their keys, wording and actions.
+// GameCandidateToasts, UpdateToasts, StorageToasts and DisplayFallbackToasts, with their keys, wording and actions.
 internal sealed class AppToasts(
     ToastHostViewModel toasts,
     Action<string, object?> send,
@@ -18,11 +20,13 @@ internal sealed class AppToasts(
     public const string PolicyKey = "storage-policy";
     public const string WarningKey = "storage-warning";
     public const string CriticalKey = "storage-critical";
+    public const string DisplayFallbackKey = "display-fallback";
 
     private readonly Func<string> _newRequestId = newRequestId ?? (() => Guid.NewGuid().ToString());
     private Candidate? _candidate;
     private PendingAction? _pending;
     private string? _candidateError;
+    private string? _dismissedDisplay;
 
     private sealed record Candidate(string Executable, string ExecutablePath, string? Name);
 
@@ -61,6 +65,33 @@ internal sealed class AppToasts(
                 if (StorageModel.ParseStatus(content) is { } status)
                     OnStorageStatus(status);
                 break;
+            case "settings":
+                OnDisplayFallback(content);
+                break;
+        }
+    }
+
+    // DisplayFallbackToasts: a pinned warning while the chosen monitor is missing, until dismissed for it.
+    private void OnDisplayFallback(JsonElement content)
+    {
+        var warning = content.ValueKind == JsonValueKind.Object && content.TryGetProperty("displayFallbackWarning", out var value)
+            ? DisplayModel.ReadFallbackWarning(JsonNode.Parse(value.GetRawText()))
+            : null;
+        if (warning is not null && DisplayModel.ShouldShowFallbackWarning(warning, _dismissedDisplay))
+        {
+            toasts.Push(new ToastSpec
+            {
+                Key = DisplayFallbackKey,
+                Kind = ToastKind.Warning,
+                Message = DisplayModel.FormatFallbackWarning(warning),
+                Duration = 0,
+                OnDismiss = () => _dismissedDisplay = warning.RequestedId,
+                TestId = "display-fallback-banner",
+            });
+        }
+        else
+        {
+            toasts.Dismiss(DisplayFallbackKey);
         }
     }
 

@@ -19,5 +19,6 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Tript.Desktop/Themes/Controls.axaml" />
+    <StyleInclude Source="avares://Tript.Desktop/Themes/Settings.axaml" />
   </Application.Styles>
 </Application>

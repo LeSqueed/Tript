@@ -76,10 +76,10 @@
               <GradientStop Offset="1" Color="#EB06090D" />
             </LinearGradientBrush>
           </Border.Background>
-          <StackPanel Spacing="8" Margin="0,0,48,0">
+          <StackPanel Spacing="8">
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" LineHeight="19"
                        Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-            <ItemsControl ItemsSource="{Binding Chips}">
+            <ItemsControl ItemsSource="{Binding Chips}" Margin="{Binding ChipsMargin}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel ItemSpacing="4" LineSpacing="4" />

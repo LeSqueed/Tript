@@ -104,6 +104,9 @@ internal sealed partial class ContentCardViewModel : ViewModelBase
 
     public bool HasDuration => Duration is not null;
 
+    // .content-card-chips--timed: only the chip row makes room for the duration badge; the title spans the card.
+    public Avalonia.Thickness ChipsMargin => HasDuration ? new Avalonia.Thickness(0, 0, 56, 0) : default;
+
     public bool MissingVideo { get; }
 
     public bool HighlightsOnly { get; }

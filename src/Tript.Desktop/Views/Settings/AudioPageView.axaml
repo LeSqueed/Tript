@@ -1,0 +1,109 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/AudioPage.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Settings.AudioPageView"
+             x:DataType="vm:AudioPageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="16">
+    <TextBlock Classes="note" Text="With no custom tracks, Tript records the audio in OBS's programme mix. Add tracks below to choose and adjust specific microphones or playback sources." />
+    <DockPanel Margin="0,8,0,0">
+      <Button DockPanel.Dock="Right" Classes="primary" Content="Add track" Command="{Binding AddTrackCommand}" />
+      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <TextBlock Classes="subheading" Text="Tracks" VerticalAlignment="Center" />
+        <TextBlock Classes="muted small" Text="{Binding TrackCountText}" VerticalAlignment="Center" />
+      </StackPanel>
+    </DockPanel>
+    <TextBlock Classes="muted small" Text="No tracks yet. Add one to start routing sources into it." IsVisible="{Binding NoTracks}" />
+
+    <ItemsControl ItemsSource="{Binding Tracks}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="16" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:AudioTrackViewModel">
+          <Border Classes="card-box">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Classes="input" Text="{Binding Name}" />
+                <Button Grid.Column="1" Classes="danger-outline" Content="Remove" Command="{Binding RemoveCommand}"
+                        IsEnabled="{Binding CanRemove}" ToolTip.Tip="{Binding RemoveTitle}" />
+              </Grid>
+              <TextBlock Classes="muted small" Text="No sources routed into this track." IsVisible="{Binding NoSources}" />
+              <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AudioSourceViewModel">
+                    <Border Classes="source-box">
+                      <Grid ColumnDefinitions="*,0.45*,Auto,Auto" ColumnSpacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
+                          <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
+                          <Border Classes="pill-muted kind" ToolTip.Tip="{Binding KindTitle}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding KindLabel}" />
+                          </Border>
+                          <TextBlock Classes="muted small" Text="{Binding DeviceIdNote}" IsVisible="{Binding ShowDeviceIdNote}"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="8" MinWidth="110" VerticalAlignment="Center">
+                          <TextBlock Classes="muted small" Text="Level" VerticalAlignment="Center" />
+                          <views:LevelMeter Grid.Column="1" Height="8" MinWidth="72" Level="{Binding Level}"
+                                            IsVisible="{Binding HasMeter}" ToolTip.Tip="{Binding MeterLabel}" />
+                          <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource MutedBrush}" Text="Default"
+                                     IsVisible="{Binding NoMeter}" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <TextBlock Classes="muted small" Text="Volume" VerticalAlignment="Center" />
+                          <Slider Width="110" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                  Value="{Binding Volume}" ToolTip.Tip="{Binding VolumeLabel}" VerticalAlignment="Center" />
+                          <TextBlock FontSize="12" MinWidth="32" TextAlignment="Right" FontFeatures="+tnum" Text="{Binding VolumeText}"
+                                     VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Classes="danger-outline" Content="Remove" Command="{Binding RemoveCommand}"
+                                ToolTip.Tip="{Binding RemoveTitle}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,0,48,0" IsVisible="{Binding HasAddable}">
+                <Button Content="+ Add source" Command="{Binding AddFirstCommand}" ToolTip.Tip="{Binding AddTitle}" />
+                <ComboBox Grid.Column="1" Classes="select" IsVisible="{Binding ShowAddChoice}" ItemsSource="{Binding AddChoice.Options}"
+                          SelectedItem="{Binding AddChoice.Selected}" ItemTemplate="{StaticResource Option}" />
+              </Grid>
+              <TextBlock Classes="muted small" Text="Every known source is already routed into a track." IsVisible="{Binding AllRouted}" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <TextBlock Classes="note" Text="A track is a place in the output file, not a device. One track can carry several merged sources, and each source's volume is adjusted independently." />
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <ToggleButton Classes="summary" Content="Advanced" IsChecked="{Binding AdvancedOpen}" />
+        <StackPanel Spacing="5" IsVisible="{Binding AdvancedOpen}">
+          <TextBlock Classes="field-label" Text="Audio output while recording" />
+          <ComboBox Classes="select" ItemsSource="{Binding OutputMode.Options}" SelectedItem="{Binding OutputMode.Selected}"
+                    ItemTemplate="{StaticResource Option}" />
+          <TextBlock Classes="hint" Text="What happens to the recorded app's own audio output while Tript records." />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

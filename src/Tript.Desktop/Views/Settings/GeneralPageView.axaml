@@ -1,0 +1,116 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/GeneralPage.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:lib="using:Tript.Desktop.Library"
+             x:Class="Tript.Desktop.Views.Settings.GeneralPageView"
+             x:DataType="vm:GeneralPageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="subheading" Text="Updates" />
+      <TextBlock Classes="muted small" Text="{Binding VersionText}" />
+      <CheckBox Classes="toggle" IsChecked="{Binding CheckForUpdatesAutomatically}" Content="Check for updates automatically" />
+      <StackPanel Spacing="5">
+        <Button Classes="primary wide" Content="{Binding CheckButtonText}" Command="{Binding CheckForUpdatesCommand}"
+                IsEnabled="{Binding !IsChecking}" />
+        <Button Classes="primary wide" Content="Restart &amp; update" Command="{Binding ApplyUpdateCommand}"
+                IsVisible="{Binding ShowRestart}" />
+        <Button Classes="wide" Content="View on GitHub" Command="{Binding ViewReleaseCommand}" IsVisible="{Binding ShowReleaseLink}" />
+      </StackPanel>
+      <TextBlock Classes="hint" Text="{Binding UpdateStatusText}" IsVisible="{Binding ShowUpdateStatus}" />
+    </StackPanel>
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Startup" />
+        <CheckBox Classes="toggle" IsChecked="{Binding StartWithWindows}" Content="Start with Windows"
+                  IsVisible="{Binding ShowStartWithWindows}" />
+        <StackPanel Spacing="5">
+          <TextBlock Classes="field-label" Text="Startup visibility" />
+          <ComboBox Classes="select" ItemsSource="{Binding StartupVisibility.Options}" SelectedItem="{Binding StartupVisibility.Selected}"
+                    ItemTemplate="{StaticResource Option}" />
+          <TextBlock Classes="hint" Text="{Binding StartupVisibilityHint}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Clips" />
+        <StackPanel Spacing="5">
+          <CheckBox Classes="toggle" IsChecked="{Binding ConvertHdrClipsToSdr}" Content="Convert HDR clips to SDR" />
+          <TextBlock Classes="hint" Text="New clips made from HDR footage are converted for players and displays that expect SDR. Original recordings stay as they were." />
+        </StackPanel>
+        <StackPanel Spacing="5">
+          <TextBlock Classes="field-label" Text="Delete linked highlights by default" />
+          <CheckBox Classes="checkbox" IsChecked="{Binding DeleteLinkedHighlightsByDefault}" />
+          <TextBlock Classes="hint" Text="Preselects the option to delete linked highlights when deleting a session. Favourited highlights are always kept." />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="section-rule" IsVisible="{Binding ShowWindowSection}">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Window and tray" />
+        <StackPanel Spacing="5">
+          <TextBlock Classes="field-label" Text="Minimize button" />
+          <ComboBox Classes="select" ItemsSource="{Binding MinimizeBehavior.Options}" SelectedItem="{Binding MinimizeBehavior.Selected}"
+                    ItemTemplate="{StaticResource Option}" />
+          <TextBlock Classes="hint" Text="The native minimize button can leave Tript available in the tray." />
+        </StackPanel>
+        <StackPanel Spacing="5">
+          <TextBlock Classes="field-label" Text="When closing Tript" />
+          <ComboBox Classes="select" ItemsSource="{Binding CloseBehavior.Options}" SelectedItem="{Binding CloseBehavior.Selected}"
+                    ItemTemplate="{StaticResource Option}" />
+          <TextBlock Classes="hint" Text="Hiding to the tray keeps an active recording going. Exiting stops and saves it first." />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="section-rule" IsVisible="{Binding ShowNotificationSection}">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Notifications" />
+        <CheckBox Classes="toggle" IsChecked="{Binding NotificationsEnabled}" Content="Enable desktop notifications" />
+        <ItemsControl ItemsSource="{Binding NotificationRows}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NotificationRowViewModel">
+              <StackPanel Spacing="5">
+                <TextBlock Classes="field-label" Text="{Binding Label}" />
+                <WrapPanel>
+                  <CheckBox Classes="toggle" Margin="0,0,20,0" IsChecked="{Binding ShowNotification}" Content="Show notification"
+                            IsVisible="{Binding ShowNotificationToggle}" IsEnabled="{Binding Enabled}" />
+                  <CheckBox Classes="toggle" IsChecked="{Binding PlaySound}" Content="Play sound"
+                            IsVisible="{Binding ShowSoundToggle}" IsEnabled="{Binding Enabled}" />
+                </WrapPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="subheading" Text="Diagnostics" />
+        <TextBlock Classes="muted small" Text="Logs record what Tript was doing when something went wrong. If you report a problem, include the most recent log file. Logs contain folder paths, file names and game names from this PC, so look through one before sharing it." />
+        <StackPanel Spacing="5">
+          <CheckBox Classes="toggle" IsChecked="{Binding DebugLogging}" Content="Debug logging" />
+          <TextBlock Classes="hint" Text="Writes extra detail to the log for troubleshooting and takes effect immediately. Leave it off for normal use, as it makes log files grow much faster." />
+        </StackPanel>
+        <Button Classes="primary wide" Content="Open log folder" Command="{Binding OpenLogFolderCommand}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

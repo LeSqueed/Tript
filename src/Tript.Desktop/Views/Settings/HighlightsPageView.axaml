@@ -1,0 +1,38 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/HighlightsPage.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Settings.HighlightsPageView"
+             x:DataType="vm:HighlightsPageViewModel">
+  <StackPanel Spacing="16">
+    <TextBlock Classes="note" Text="The replay buffer keeps recent footage available so an automatic highlight can start before the moment happens. It runs in Session + replay buffer and Replay buffer only modes." />
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Buffer length" />
+      <TextBox Classes="input" Text="{Binding DurationSeconds}" views:Commit.Command="{Binding CommitDurationCommand}" />
+      <TextBlock Classes="hint" Text="How much recent footage is available for a live highlight, in seconds." />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Automatic highlights" />
+      <CheckBox Classes="checkbox" IsChecked="{Binding AutomaticClipsEnabled}" IsEnabled="{Binding AutomaticClipsToggleEnabled}" />
+      <TextBlock Classes="hint" Text="{Binding AutomaticClipsHint}" />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Seconds before each highlight" />
+      <TextBox Classes="input" Text="{Binding BeforeSeconds}" IsEnabled="{Binding ClipFieldsEnabled}"
+               views:Commit.Command="{Binding CommitBeforeCommand}" />
+      <TextBlock Classes="hint" Text="How far before a detected highlight's start the clip begins." />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Seconds after each highlight" />
+      <TextBox Classes="input" Text="{Binding AfterSeconds}" IsEnabled="{Binding ClipFieldsEnabled}"
+               views:Commit.Command="{Binding CommitAfterCommand}" />
+      <TextBlock Classes="hint" Text="How far after a detected highlight's end the clip continues. Cannot be less than the seconds before." />
+    </StackPanel>
+    <WrapPanel>
+      <Button Classes="primary" Content="Reset to defaults" Command="{Binding ResetDefaultsCommand}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/CapturePage.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Settings.CapturePageView"
+             x:DataType="vm:CapturePageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Capture method" />
+      <ComboBox Classes="select" ItemsSource="{Binding Method.Options}" SelectedItem="{Binding Method.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="{Binding MethodHintText}" />
+    </StackPanel>
+    <StackPanel Spacing="5" IsVisible="{Binding ShowDesktopScreen}">
+      <TextBlock Classes="field-label" Text="Screen" />
+      <TextBlock Classes="muted small" Text="{Binding DesktopScreenText}" />
+      <Button Classes="primary wide" Content="Choose a different screen" Command="{Binding ForgetScreenChoiceCommand}"
+              IsVisible="{Binding ShowForgetScreen}" />
+    </StackPanel>
+    <StackPanel Spacing="5" IsVisible="{Binding ShowDisplayPicker}">
+      <TextBlock Classes="field-label" Text="Display" />
+      <ComboBox Classes="select" ItemsSource="{Binding Display.Options}" SelectedItem="{Binding Display.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="{Binding DisplayHint}" />
+    </StackPanel>
+    <StackPanel Spacing="5" IsVisible="{Binding ShowDisplayText}">
+      <TextBlock Classes="field-label" Text="Display" />
+      <TextBox Classes="input" Text="{Binding DisplayText}" PlaceholderText="e.g. DP-1" />
+      <TextBlock Classes="hint" Text="{Binding DisplayTextHint}" />
+    </StackPanel>
+    <StackPanel Spacing="5" IsVisible="{Binding ShowNoDisplays}">
+      <TextBlock Classes="field-label" Text="Display" />
+      <TextBlock Classes="muted small" Text="{Binding NoDisplaysText}" />
+    </StackPanel>
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <ToggleButton Classes="summary" Content="Advanced" IsChecked="{Binding AdvancedOpen}" />
+        <StackPanel Spacing="5" IsVisible="{Binding AdvancedOpen}">
+          <TextBlock Classes="field-label" Text="Game-capture timeout" />
+          <TextBox Classes="input" Text="{Binding TimeoutSeconds}" views:Commit.Command="{Binding CommitTimeoutCommand}" />
+          <TextBlock Classes="hint" Text="How long Tript waits before warning that game capture has not connected, in seconds. It keeps waiting until the game is ready or recording is stopped." />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

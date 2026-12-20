@@ -68,10 +68,14 @@ public sealed class MainViewModelTests
         _main.Toasts.Rendered.SelectMany(toast => toast.Actions).Single(action => action.Label == label);
 
     [Fact]
-    public void AsksForTheLibraryTheTrashAndTheStorageStatusOnConnect()
+    public void AsksForTheLibraryTheTrashTheStorageStatusAndTheSettingsOnConnect()
     {
         _main.Connect();
-        Assert.Equal(["NewConnection", "ListContent", "ListTrash", "GetStorageStatus"], _backend.Sent.Select(entry => entry.Method));
+        // The settings view stays mounted in the web app, so its own loads run at connect too.
+        Assert.Equal(
+            ["NewConnection", "ListContent", "ListTrash", "GetStorageStatus", "ListSettings", "GetStorageStatus", "GetStorageReport",
+                "ListGames"],
+            _backend.Sent.Select(entry => entry.Method));
     }
 
     [Fact]

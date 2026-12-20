@@ -1,0 +1,47 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/HotkeysPage.tsx with HotkeyCaptureField.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             x:Class="Tript.Desktop.Views.Settings.HotkeysPageView"
+             x:DataType="vm:HotkeysPageViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Classes="subheading" Text="Hotkeys" />
+    <TextBlock Classes="muted small" Text="{Binding UnavailableNote}" IsVisible="{Binding Unavailable}" />
+    <StackPanel Spacing="12" IsVisible="{Binding Available}">
+      <TextBlock Classes="muted small" Text="{Binding HotkeysNote}" IsVisible="{Binding ShowHotkeysNote}" />
+      <CheckBox Classes="toggle" IsChecked="{Binding Enabled}" Content="Enable global hotkeys" />
+      <ItemsControl ItemsSource="{Binding Bindings}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HotkeyBindingViewModel">
+            <StackPanel Spacing="5">
+              <TextBlock Classes="field-label" Text="{Binding Label}" />
+              <Button Classes="hotkey-capture wide" Classes.recording="{Binding Recording}" Content="{Binding Text}"
+                      Command="{Binding StartCaptureCommand}" IsVisible="{Binding Capturable}"
+                      AutomationProperties.Name="{Binding AriaLabel}"
+                      ToolTip.Tip="Click, then press a key combination. Escape cancels, Backspace clears." />
+              <TextBlock FontSize="12" Text="{Binding DesktopTrigger}" IsVisible="{Binding DesktopManaged}"
+                         AutomationProperties.Name="{Binding AriaLabel}" />
+              <TextBlock Classes="hint" Text="{Binding Hint}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <WrapPanel IsVisible="{Binding ShowChangeShortcuts}">
+        <Button Classes="primary" Content="Change shortcuts…" Command="{Binding ChangeShortcutsCommand}" />
+      </WrapPanel>
+      <TextBlock Classes="muted small" Text="{Binding DesktopSettingsNote}" IsVisible="{Binding ShowDesktopSettingsNote}" />
+      <StackPanel Spacing="5">
+        <TextBlock Classes="field-label" Text="Quick clip length" />
+        <TextBox Classes="input" Text="{Binding QuickClipSeconds}" AutomationProperties.Name="Quick clip length in seconds" />
+        <TextBlock Classes="hint" Text="{Binding QuickClipHint}" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

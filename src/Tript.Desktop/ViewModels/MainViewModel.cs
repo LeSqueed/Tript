@@ -9,6 +9,7 @@ using Tript.Desktop.Backend;
 using Tript.Desktop.Library;
 using Tript.Desktop.Player.Model;
 using Tript.Desktop.Toasts;
+using Tript.Desktop.ViewModels.Settings;
 
 namespace Tript.Desktop.ViewModels;
 
@@ -53,7 +54,6 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     private readonly NavItemViewModel _streamerNav;
     private readonly NavItemViewModel _settingsNav;
     private readonly ViewModelBase _streamer = new PlaceholderViewModel("Streamer", "M6");
-    private readonly ViewModelBase _settings = new PlaceholderViewModel("Settings", "M5");
     private readonly AppToasts _appToasts;
     private SessionOrigin? _sessionOrigin;
     private bool _sessionFromPlayer;
@@ -94,7 +94,8 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         _backend = backend;
         _now = now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
         Toasts = new ToastHostViewModel(toastTimers);
-        _appToasts = new AppToasts(Toasts, Send, _ => ShowSettings(), OpenStorageSettings);
+        _appToasts = new AppToasts(Toasts, Send, OpenGameSettings, OpenStorageSettings);
+        Settings = new SettingsViewModel(Send, spec => Toasts.Push(spec), Toasts.Timers);
         RecorderBar = new RecorderBarViewModel((method, parameters) => _backend.Send(method, parameters));
         ClipJobs = new ClipJobQueue((method, parameters) => _backend.Send(method, parameters), OnClipFinished);
         ClipJobs.CountChanged += () => OnPropertyChanged(nameof(ClipJobLabel));
@@ -130,6 +131,8 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
 
     public ToastHostViewModel Toasts { get; }
 
+    public SettingsViewModel Settings { get; }
+
     public List<NavItemViewModel> Navigation { get; } = [];
 
     public ViewModelBase CurrentPage => Route switch
@@ -138,7 +141,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         AppRoute.Session when SessionReview is not null => SessionReview,
         AppRoute.Sessions => Sessions,
         AppRoute.Streamer => _streamer,
-        AppRoute.Settings => _settings,
+        AppRoute.Settings => Settings,
         _ => Library,
     };
 
@@ -169,6 +172,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         _backend.Send("ListContent");
         _backend.Send("ListTrash");
         _backend.Send("GetStorageStatus");
+        Settings.Connect();
     }
 
     public void Send(string method, object? parameters = null) => _backend.Send(method, parameters);
@@ -269,7 +273,18 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
 
     public void ShowSettings() => LeaveFor(AppRoute.Settings);
 
-    public void OpenStorageSettings() => ShowSettings();
+    // App.tsx's openStorageSettings and openGameSettings: Settings, on the section asked for.
+    public void OpenStorageSettings()
+    {
+        Settings.ShowPage("storage");
+        ShowSettings();
+    }
+
+    public void OpenGameSettings(string gameId)
+    {
+        ShowSettings();
+        Settings.FocusGame(gameId);
+    }
 
     private void LeaveFor(AppRoute route)
     {
@@ -279,6 +294,10 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         Route = route;
         UpdateNav();
     }
+
+    partial void OnRouteChanged(AppRoute value) => UpdateSettingsActive();
+
+    private void UpdateSettingsActive() => Settings.SetActive(Route == AppRoute.Settings && Preferences.WindowVisible);
 
     private void ShowPlayer(PlayerViewModel player, PlayerReturnRoute returnRoute)
     {
@@ -477,6 +496,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     private void OnReceived(string method, JsonElement content)
     {
         _appToasts.OnReceived(method, content);
+        Settings.OnReceived(method, content);
         switch (method)
         {
             case "state" when Messages.Read<StateMessage>(content)?.State is { } state:
@@ -498,6 +518,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
                 break;
             case "windowVisibility":
                 Preferences.ApplyWindowVisibility(content);
+                UpdateSettingsActive();
                 break;
             case "importProgress" when Messages.Read<ImportProgressMessage>(content) is { } progress:
                 Player?.ApplyImportProgress(progress.Id, progress.Status, progress.Error);

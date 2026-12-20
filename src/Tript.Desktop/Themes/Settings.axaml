@@ -1,0 +1,283 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- Settings looks: components/SettingsView.css, storage/storage.css and the field, toggle, checkbox,
+     select and input rules of components/ui/controls.css, keyed by the same class names. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- .settings-tab -->
+  <Style Selector="Button.settings-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Margin" Value="0,0,2,-1" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{StaticResource MutedStrongBrush}" />
+  </Style>
+  <Style Selector="Button.settings-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="Button.settings-tab.active">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="Button.settings-tab.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Text -->
+  <Style Selector="TextBlock.subheading">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Opacity" Value="0.7" />
+  </Style>
+  <Style Selector="TextBlock.note">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Opacity" Value="0.75" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.validation">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.code, SelectableTextBlock.code">
+    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.field-label">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <!-- .settings-section + .settings-section, .settings-advanced: a hairline above -->
+  <Style Selector="Border.section-rule">
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="0,8,0,0" />
+  </Style>
+
+  <!-- <details><summary> -->
+  <Style Selector="ToggleButton.summary">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{StaticResource MutedStrongBrush}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent">
+          <Path Name="arrow" Width="8" Height="9" VerticalAlignment="Center" Data="M0,0 L8,4.5 L0,9 Z"
+                Fill="{TemplateBinding Foreground}" Stretch="Fill" />
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            VerticalAlignment="Center" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.summary:pointerover">
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.summary:checked /template/ Path#arrow">
+    <Setter Property="RenderTransform" Value="rotate(90deg)" />
+  </Style>
+  <Style Selector="TextBlock.marker">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- .toggle: track, knob and label -->
+  <Style Selector="CheckBox.toggle">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="MinHeight" Value="35" />
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" VerticalAlignment="Center">
+          <Border Name="track" Width="30" Height="17" CornerRadius="{StaticResource RadiusPill}" BorderThickness="1"
+                  Background="{StaticResource Base300Brush}" BorderBrush="{StaticResource LineBrush}"
+                  VerticalAlignment="Center">
+            <Ellipse Name="knob" Width="11" Height="11" Margin="2,0,0,0" HorizontalAlignment="Left"
+                     VerticalAlignment="Center" Fill="{StaticResource MutedStrongBrush}" />
+          </Border>
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            FontSize="{StaticResource TextBody}" VerticalAlignment="Center" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox.toggle:checked /template/ Border#track">
+    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="CheckBox.toggle:checked /template/ Ellipse#knob">
+    <Setter Property="Fill" Value="{StaticResource AccentContentBrush}" />
+    <Setter Property="RenderTransform" Value="translateX(13px)" />
+  </Style>
+  <Style Selector="CheckBox.toggle:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- .checkbox -->
+  <Style Selector="CheckBox.checkbox">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="box" Width="16" Height="16" CornerRadius="{StaticResource RadiusSmall}" BorderThickness="1"
+                Background="{StaticResource Base300Brush}" BorderBrush="{StaticResource LineBrush}">
+          <Path Name="tick" Data="M3.5,8 L6.5,11 L12.5,4.5" Stroke="{StaticResource AccentContentBrush}"
+                StrokeThickness="2" IsVisible="False" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox.checkbox:checked /template/ Border#box">
+    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="CheckBox.checkbox:checked /template/ Path#tick">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="CheckBox.checkbox:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- .input and .select -->
+  <Style Selector="TextBox.input">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="TextBox.input:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentLineBrush}" />
+  </Style>
+  <Style Selector="TextBox.input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="TextBox.input:disabled">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+  <Style Selector="ComboBox.select">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ComboBox.select:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentLineBrush}" />
+  </Style>
+  <Style Selector="ComboBox.compact">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <!-- Buttons inside a .field stretch like the grid cell they sit in -->
+  <Style Selector="Button.wide">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.hotkey-capture.recording">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Cards: .audio-track, .game-row, .ignored-application-row, .audio-source -->
+  <Style Selector="Border.card-box">
+    <Setter Property="Background" Value="{StaticResource Base200Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius}" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
+  <Style Selector="Border.card-box.highlighted">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Padding" Value="11" />
+  </Style>
+  <Style Selector="Border.source-box">
+    <Setter Property="Background" Value="{StaticResource Base300Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <!-- .pill variants in the games list -->
+  <Style Selector="Border.support">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="BorderBrush" Value="{StaticResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="Border.support TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+  <Style Selector="Border.support.ready">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentLineBrush}" />
+  </Style>
+  <Style Selector="Border.support.ready TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Border.support.error">
+    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Border.support.error TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- .game-search-result -->
+  <Style Selector="Button.search-result">
+    <Setter Property="Background" Value="{StaticResource Base100Brush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.search-result.selected">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.search-result:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+
+  <!-- storage.css swatches -->
+  <Style Selector="Border.seg-sessions"><Setter Property="Background" Value="{StaticResource AccentBrush}" /></Style>
+  <Style Selector="Border.seg-highlights"><Setter Property="Background" Value="{StaticResource CyberSecondaryBrush}" /></Style>
+  <Style Selector="Border.seg-clips"><Setter Property="Background" Value="{StaticResource InfoBrush}" /></Style>
+  <Style Selector="Border.seg-trash"><Setter Property="Background" Value="{StaticResource WarningBrush}" /></Style>
+  <Style Selector="Border.seg-other"><Setter Property="Background" Value="{StaticResource MutedBrush}" /></Style>
+  <Style Selector="Border.seg-elsewhere"><Setter Property="Background" Value="{StaticResource Base200Brush}" /></Style>
+  <Style Selector="Border.seg-free"><Setter Property="Background" Value="{StaticResource Base300Brush}" /></Style>
+  <!-- .pill.pill-muted on the audio source row keeps the pill's outline. -->
+  <Style Selector="Border.pill-muted.kind">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="Padding" Value="7,2" />
+  </Style>
+</Styles>

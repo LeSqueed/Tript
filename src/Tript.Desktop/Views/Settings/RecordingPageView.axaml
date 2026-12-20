@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- settings/pages/RecordingPage.tsx -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels.Settings"
+             xmlns:lib="using:Tript.Desktop.Library"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.Settings.RecordingPageView"
+             x:DataType="vm:RecordingPageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="lib:SelectOption">
+      <TextBlock Text="{Binding Label}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Recording mode" />
+      <ComboBox Classes="select" ItemsSource="{Binding Mode.Options}" SelectedItem="{Binding Mode.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="Record full sessions, keep recent footage available for highlights, or do both." />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Resolution" />
+      <ComboBox Classes="select" ItemsSource="{Binding Resolution.Options}" SelectedItem="{Binding Resolution.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="{Binding ResolutionHint}" />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="Frame rate" />
+      <ComboBox Classes="select" ItemsSource="{Binding Fps.Options}" SelectedItem="{Binding Fps.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="Frames per second. Smoother at higher rates, but larger files and more CPU. A stored rate outside this list is kept and marked custom." />
+    </StackPanel>
+    <StackPanel Spacing="5" IsVisible="{Binding UsesQuantiser}">
+      <TextBlock Classes="field-label" Text="Quality" />
+      <ComboBox Classes="select" ItemsSource="{Binding Quality.Options}" SelectedItem="{Binding Quality.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="Higher quality looks better and uses more disk space. Applied when a game has no override of its own." />
+    </StackPanel>
+    <StackPanel Spacing="5">
+      <TextBlock Classes="field-label" Text="HDR" />
+      <ComboBox Classes="select" ItemsSource="{Binding Hdr.Options}" SelectedItem="{Binding Hdr.Selected}" ItemTemplate="{StaticResource Option}" />
+      <TextBlock Classes="hint" Text="Records in HDR when the captured display is in HDR mode and the encoder supports it. Turn off to always record in SDR, which every player can open. (In SDR, HDR footage is tone-mapped.)" />
+    </StackPanel>
+
+    <Border Classes="section-rule">
+      <StackPanel Spacing="12">
+        <ToggleButton Classes="summary" Content="Encoder and bitrate" IsChecked="{Binding AdvancedOpen}" />
+        <StackPanel Spacing="12" IsVisible="{Binding AdvancedOpen}">
+          <StackPanel Spacing="5">
+            <TextBlock Classes="field-label" Text="Encoder" />
+            <ComboBox Classes="select" ItemsSource="{Binding Encoder.Options}" SelectedItem="{Binding Encoder.Selected}" ItemTemplate="{StaticResource Option}" />
+            <TextBlock Classes="hint" Text="The video encoder. Only encoders this machine supports are listed." />
+          </StackPanel>
+          <StackPanel Spacing="5">
+            <TextBlock Classes="field-label" Text="Rate control" />
+            <ComboBox Classes="select" ItemsSource="{Binding RateControl.Options}" SelectedItem="{Binding RateControl.Selected}" ItemTemplate="{StaticResource Option}" />
+            <TextBlock Classes="hint" Text="{Binding RateControlHint}" />
+          </StackPanel>
+          <StackPanel Spacing="5" IsVisible="{Binding ShowBitrate}">
+            <TextBlock Classes="field-label" Text="Bitrate" />
+            <TextBox Classes="input" Text="{Binding Bitrate}" views:Commit.Command="{Binding CommitBitrateCommand}" />
+            <TextBlock Classes="hint" Text="{Binding BitrateHint}" />
+          </StackPanel>
+          <StackPanel Spacing="5" IsVisible="{Binding ShowMaxBitrate}">
+            <TextBlock Classes="field-label" Text="Maximum bitrate" />
+            <TextBox Classes="input" Text="{Binding MaxBitrate}" views:Commit.Command="{Binding CommitMaxBitrateCommand}" />
+            <TextBlock Classes="hint" Text="The ceiling for peaks, in kbps. 0 derives one from the target (1.5x)." />
+          </StackPanel>
+          <StackPanel Spacing="5">
+            <TextBlock Classes="field-label" Text="Maximum buffer size" />
+            <TextBox Classes="input" Text="{Binding BufferSizeMiB}" views:Commit.Command="{Binding CommitBufferSizeCommand}" />
+            <TextBlock Classes="hint" Text="The most memory the replay buffer may use. Edited in MiB, stored as bytes." />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

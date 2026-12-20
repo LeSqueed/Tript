@@ -91,11 +91,11 @@ Found one of these, or something else? Join the Discord and let me know.
 ### Linux
 
 1. Install the system packages Tript uses:
-   - **Debian/Ubuntu:** `obs-studio libwebkit2gtk-4.1-0 gstreamer1.0-plugins-good ffmpeg`. Ubuntu's own
+   - **Debian/Ubuntu:** `obs-studio libmpv2 ffmpeg`. Ubuntu's own
      `obs-studio` can be older than 30.1; use the [OBS PPA](https://obsproject.com/kb/linux-installation)
      if it is.
-   - **Fedora:** `obs-studio webkit2gtk4.1 gstreamer1-plugins-good ffmpeg` (OBS and ffmpeg from RPM Fusion).
-   - **Arch:** `obs-studio webkit2gtk-4.1 gst-plugins-good ffmpeg`.
+   - **Fedora:** `obs-studio mpv-libs ffmpeg` (OBS, mpv and ffmpeg from RPM Fusion).
+   - **Arch:** `obs-studio mpv ffmpeg`.
 2. Download `Tript-<version>-linux-x64.tar.gz` from the
    [Releases page](https://github.com/LeSqueed/Tript/releases/latest) and unpack it.
 3. Run `./install.sh` inside the unpacked folder. It installs Tript for your user, adds it to your
@@ -131,9 +131,12 @@ to its release page.
 Tript is licensed under the GNU General Public License v2.0 or later (GPL-2.0-or-later).
 
 The Windows download also includes, as separate programs under their own licenses: the OBS Studio
-runtime (GPL-2.0-or-later) and an FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
-(GPL-3.0, license in `App/vendor/ffmpeg/LICENSE.txt`). The exact FFmpeg release is pinned in the
-`Makefile` (`FFMPEG_TAG`, `FFMPEG_BUILD`); its source is the FFmpeg commit named in the build.
+runtime (GPL-2.0-or-later), an FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
+(GPL-3.0, license in `App/vendor/ffmpeg/LICENSE.txt`) and a libmpv build from
+[shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake) (GPL-2.0-or-later,
+license in `App/vendor/libmpv/`). The exact releases are pinned in the `Makefile` (`FFMPEG_TAG`,
+`FFMPEG_BUILD`, `LIBMPV_TAG`, `LIBMPV_BUILD`); their sources are the FFmpeg and mpv commits named in
+the builds.
 
 ---
 
@@ -141,26 +144,24 @@ runtime (GPL-2.0-or-later) and an FFmpeg build from [BtbN/FFmpeg-Builds](https:/
 
 Tript is also fully buildable from source, on both Windows and Linux.
 
-**Toolchain:** .NET 10 SDK, Node.js 20.19+ (22 LTS recommended), and Git LFS (the detection models
+**Toolchain:** .NET 10 SDK and Git LFS (the detection models
 are stored through LFS, run `git lfs pull` after cloning, or the models will just be small pointer
 files and detection won't work).
 
-**Linux system packages:** `libwebkit2gtk-4.1-0` and `gstreamer1.0-plugins-good` (both needed for
-the desktop shell window), and `obs-studio` 30.1+ with `obs-ffmpeg-mux` for real recording (OBS is
+**Linux system packages:** `libmpv2` (the video player), and `obs-studio` 30.1+ with `obs-ffmpeg-mux` for real recording (OBS is
 discovered at runtime on Linux; Windows bundles its own copy instead). Real recording needs a
 Wayland session with the PipeWire screen-capture portal, or X11. `TRIPT_DISPLAY_PLATFORM=x11|wayland`
 forces one.
 
 ```sh
-make web      # build the React frontend only
-make shell    # frontend + publish the desktop shell into dist/<config>
-make windows  # Windows self-contained publish with the bundled OBS runtime (cross-compiles from Linux)
+make desktop  # publish the desktop app into dist/<config>
+make windows  # Windows self-contained bundle with the OBS runtime, ffmpeg and libmpv (cross-compiles from Linux)
 make linux-package  # self-contained Linux tarball + .sha256 in dist/<config>-linux
-make test     # .NET test suite + frontend Vitest suite
-make run      # run the assembled build (prefers the desktop shell, falls back to the headless host)
+make test     # .NET test suites
+make run      # run the assembled build (prefers the desktop app, falls back to the headless host)
 ```
 
 This covers the essentials for building and running Tript yourself. The deeper internals
-(resolver configuration, the per-launch security key, model training, and the full project layout)
+(resolver configuration, model training, and the full project layout)
 aren't documented here; the source itself (particularly the `Makefile` and the code under
 `src/Tript.App`) is thoroughly commented and is the authoritative reference for that detail.

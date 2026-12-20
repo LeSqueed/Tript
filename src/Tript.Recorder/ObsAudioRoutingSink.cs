@@ -72,7 +72,7 @@ public sealed class ObsAudioRoutingSink : IAudioRoutingSink
 
     public IAudioTrackEncoder CreateTrackEncoder(int mixerIndex, string name)
     {
-        var encoder = ObsEncoder.CreateAudio(_audioEncoderId, $"audio track: {name}", mixerIndex: (nuint)mixerIndex);
+        var encoder = ObsEncoder.CreateAudio(_audioEncoderId, TrackTitle(name, mixerIndex), mixerIndex: (nuint)mixerIndex);
         if (_audioHandle != nint.Zero)
             encoder.BindToAudio(_audioHandle);
         return new TrackEncoder(encoder);
@@ -80,6 +80,11 @@ public sealed class ObsAudioRoutingSink : IAudioRoutingSink
 
     public void AssignEncoderToSlot(IAudioTrackEncoder encoder, int outputSlot) =>
         _output.SetAudioEncoder(((TrackEncoder)encoder).Encoder, (nuint)outputSlot);
+
+    // OBS's muxers write the audio encoder's name into the file as the track's title (the MP4 track
+    // name box), so it is the track's name from Settings > Audio as it was when recording started.
+    internal static string TrackTitle(string name, int mixerIndex) =>
+        string.IsNullOrWhiteSpace(name) ? $"Track {mixerIndex + 1}" : name.Trim();
 
     internal static string DefaultSourceTypeId(AudioSourceKind kind) =>
         OperatingSystem.IsWindows() ? WasapiSourceTypeId(kind) : PulseAudioSourceTypeId(kind);

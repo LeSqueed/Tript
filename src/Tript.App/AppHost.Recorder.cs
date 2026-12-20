@@ -256,6 +256,10 @@ internal sealed partial class AppHost
                 GameId = effectiveGameId,
                 ContentType = ContentType.Recording,
                 StartTime = startedUtc.ToLocalTime(),
+                // The track names exist only here: OBS writes the tracks untitled.
+                AudioTracks = resolved.AudioTracks.Count is > 0 and <= AudioRoutingPlanner.MaxAudioTracks
+                    ? AudioRoutingService.BuildMetadata(AudioRoutingPlanner.Plan(resolved.AudioTracks)).AudioTracks
+                    : [],
             };
 
             _sessionTracker.Start(startedUtc);

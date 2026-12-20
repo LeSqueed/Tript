@@ -25,6 +25,9 @@ public sealed class MediaInfo
 
     public required int AudioStreamCount { get; init; }
 
+    // Each audio stream's title, in stream order (null when it has none).
+    public IReadOnlyList<string?> AudioTitles { get; init; } = [];
+
     public bool IsHdr => ColorTransfer is "smpte2084" or "arib-std-b67";
 
 }

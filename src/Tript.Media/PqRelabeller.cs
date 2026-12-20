@@ -18,7 +18,8 @@ public static class PqRelabeller
 
     private static readonly TimeSpan Timeout = TimeSpan.FromHours(1);
 
-    public static IReadOnlyList<string>? Arguments(string codecName, string input, string output)
+    public static IReadOnlyList<string>? Arguments(string codecName, string input, string output,
+        IReadOnlyList<string?>? audioTitles = null)
     {
         var filter = codecName switch
         {
@@ -31,15 +32,17 @@ public static class PqRelabeller
         if (filter is null)
             return null;
 
-        return
-        [
+        var arguments = new List<string>
+        {
             "-hide_banner", "-nostdin", "-y",
             "-i", input,
             "-map", "0", "-c", "copy",
             "-bsf:v", filter,
             "-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt709",
-            output,
-        ];
+        };
+        ClipEngine.AppendAudioTitles(arguments, audioTitles ?? [], audioTitles?.Count ?? 0);
+        arguments.Add(output);
+        return arguments;
     }
 
     public static PqRelabelOutcome Relabel(string ffmpegPath, MediaProbe probe, string path)
@@ -60,7 +63,7 @@ public static class PqRelabeller
             return PqRelabelOutcome.Done;
 
         var temporary = Path.Combine(Path.GetDirectoryName(path)!, "." + Path.GetFileName(path) + ".pq.mp4");
-        if (Arguments(before.CodecName, path, temporary) is not { } arguments)
+        if (Arguments(before.CodecName, path, temporary, before.AudioTitles) is not { } arguments)
             return PqRelabelOutcome.Failed($"{before.CodecName} cannot be relabelled without re-encoding");
 
         try

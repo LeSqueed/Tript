@@ -509,7 +509,12 @@ internal sealed class ContentCatalogue
 
         return metadata.AudioTracks
             .OrderBy(track => track.Index)
-            .Select(track => new AudioTrackInfo { Index = track.Index, Name = track.Name })
+            .Select(track => new AudioTrackInfo
+            {
+                Index = track.Index,
+                Name = track.Name,
+                Sources = track.Sources.Count > 0 ? [.. track.Sources.Select(source => source.Name)] : null,
+            })
             .ToList();
     }
 

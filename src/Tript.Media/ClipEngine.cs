@@ -30,7 +30,7 @@ public sealed class ClipEngine : IClipEngine
 
         if (request.PreferStreamCopy && !request.ForceSdr
             && request.Mode == ClipMode.Combine && regions.Count == 1)
-            return SharingRegions(CreateStreamCopy(request, regions[0]), [regions[0]]);
+            return SharingRegions(CreateStreamCopy(request, sourceInfo, regions[0]), [regions[0]]);
 
         if (request.Mode == ClipMode.Combine)
             return SharingRegions(CreateCombined(request, sourceInfo, regions), regions);
@@ -120,7 +120,7 @@ public sealed class ClipEngine : IClipEngine
         _ => false,
     };
 
-    private IReadOnlyList<string> CreateStreamCopy(ClipRequest request, ClipRegion region)
+    private IReadOnlyList<string> CreateStreamCopy(ClipRequest request, MediaInfo sourceInfo, ClipRegion region)
     {
         var outputPath = Path.GetFullPath(request.OutputPath);
         EnsureOutputDirectory(outputPath);
@@ -135,8 +135,9 @@ public sealed class ClipEngine : IClipEngine
             "-c", "copy",
             "-avoid_negative_ts", "make_zero",
             "-movflags", "+faststart",
-            outputPath,
         };
+        AppendAudioTitles(args, sourceInfo.AudioTitles, sourceInfo.AudioStreamCount);
+        args.Add(outputPath);
 
         FfmpegRunner.Run(_ffmpegPath, args, request, "stream-copy");
         EnsureOutputWritten(outputPath);
@@ -153,12 +154,12 @@ public sealed class ClipEngine : IClipEngine
         var audioTrackCount = sourceInfo.AudioStreamCount;
 
         Encode(request, outputPath, "combine", colorPlan, plan =>
-            BuildCombinedArgs(request, regions, audioTrackCount, colorPlan, plan, outputPath));
+            BuildCombinedArgs(request, regions, audioTrackCount, colorPlan, plan, outputPath, sourceInfo.AudioTitles));
         return [outputPath];
     }
 
     private static List<string> BuildCombinedArgs(ClipRequest request, IReadOnlyList<ClipRegion> regions,
-        int audioTrackCount, ColorPlan colorPlan, EncodePlan plan, string outputPath)
+        int audioTrackCount, ColorPlan colorPlan, EncodePlan plan, string outputPath, IReadOnlyList<string?> audioTitles)
     {
         var encoder = plan.Encoder;
         var regionCount = regions.Count;
@@ -189,6 +190,7 @@ public sealed class ClipEngine : IClipEngine
 
         AppendVideoEncodeArgs(args, colorPlan, encoder);
         AppendAudioEncodeArgs(args);
+        AppendAudioTitles(args, audioTitles, audioTrackCount);
 
         args.Add(outputPath);
         return args;
@@ -318,7 +320,7 @@ public sealed class ClipEngine : IClipEngine
             var outputPath = Path.Combine(outputDirectory, BuildFileName(request.SourcePath, region, i));
 
             Encode(request, outputPath, $"separate region {i + 1}/{regions.Count}", colorPlan, plan =>
-                BuildSeparateArgs(request, region, audioTrackCount, colorPlan, plan, outputPath));
+                BuildSeparateArgs(request, region, audioTrackCount, colorPlan, plan, outputPath, sourceInfo.AudioTitles));
             results.Add(outputPath);
         }
 
@@ -326,7 +328,7 @@ public sealed class ClipEngine : IClipEngine
     }
 
     private static List<string> BuildSeparateArgs(ClipRequest request, ClipRegion region,
-        int audioTrackCount, ColorPlan colorPlan, EncodePlan plan, string outputPath)
+        int audioTrackCount, ColorPlan colorPlan, EncodePlan plan, string outputPath, IReadOnlyList<string?> audioTitles)
     {
         var encoder = plan.Encoder;
         var args = plan.GlobalArgs();
@@ -355,6 +357,7 @@ public sealed class ClipEngine : IClipEngine
 
         AppendVideoEncodeArgs(args, colorPlan, encoder);
         AppendAudioEncodeArgs(args);
+        AppendAudioTitles(args, audioTitles, audioTrackCount);
 
         args.Add(outputPath);
         return args;
@@ -417,6 +420,19 @@ public sealed class ClipEngine : IClipEngine
         args.Add("-c:v");
         args.Add(encoder.Name);
         args.AddRange(encoder.OutputArgs);
+    }
+
+    // Filter outputs and stream copies both drop the track titles (an MP4 track's title comes back
+    // from ffmpeg as "name", which the muxer does not write), so they are set again explicitly.
+    internal static void AppendAudioTitles(List<string> args, IReadOnlyList<string?> titles, int audioTrackCount)
+    {
+        for (var t = 0; t < Math.Min(audioTrackCount, titles.Count); t++)
+        {
+            if (string.IsNullOrWhiteSpace(titles[t]))
+                continue;
+            args.Add(string.Create(CultureInfo.InvariantCulture, $"-metadata:s:a:{t}"));
+            args.Add($"title={titles[t]}");
+        }
     }
 
     private static void AppendAudioEncodeArgs(List<string> args)

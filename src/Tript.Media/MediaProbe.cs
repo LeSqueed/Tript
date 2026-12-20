@@ -87,7 +87,7 @@ public sealed class MediaProbe
             "-v", "error",
             "-show_entries",
             "stream=codec_type,codec_name,profile,width,height,r_frame_rate,avg_frame_rate,"
-                + "pix_fmt,color_space,color_transfer,color_primaries,color_range,index",
+                + "pix_fmt,color_space,color_transfer,color_primaries,color_range,index:stream_tags=title,name",
             "-show_entries",
             "format=duration",
             "-of", "json",
@@ -129,12 +129,16 @@ public sealed class MediaProbe
             NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN;
 
         var audioCount = 0;
+        var audioTitles = new List<string?>();
         if (root.TryGetProperty("streams", out var streams) && streams.ValueKind == JsonValueKind.Array)
         {
             foreach (var s in streams.EnumerateArray())
             {
                 var codecType = GetString(s, "codec_type");
-                if (codecType == "audio") audioCount++;
+                if (codecType != "audio")
+                    continue;
+                audioCount++;
+                audioTitles.Add(AudioTitle(s));
             }
         }
 
@@ -152,6 +156,7 @@ public sealed class MediaProbe
             ColorRange = range,
             DurationSeconds = duration,
             AudioStreamCount = audioCount,
+            AudioTitles = audioTitles,
         };
     }
 
@@ -188,6 +193,16 @@ public sealed class MediaProbe
         if (!root.TryGetProperty(property, out var element) || element.ValueKind != JsonValueKind.Object)
             throw new KeyNotFoundException(property);
         return element;
+    }
+
+    // An MP4 keeps a track title in the track's udta "name" box, which ffmpeg reads back as the
+    // "name" tag (and writes from "title"); other containers use "title".
+    private static string? AudioTitle(JsonElement stream)
+    {
+        if (!stream.TryGetProperty("tags", out var tags) || tags.ValueKind != JsonValueKind.Object)
+            return null;
+        var title = GetString(tags, "title") ?? GetString(tags, "name");
+        return string.IsNullOrWhiteSpace(title) ? null : title;
     }
 
     private static string? GetString(JsonElement element, string name)

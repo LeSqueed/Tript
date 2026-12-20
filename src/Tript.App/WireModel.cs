@@ -130,6 +130,9 @@ internal sealed class AudioTrackInfo
     public int Index { get; set; }
 
     public string Name { get; set; } = string.Empty;
+
+    // The sources mixed into the track when it was recorded.
+    public List<string>? Sources { get; set; }
 }
 
 internal sealed class ContentItem

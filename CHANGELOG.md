@@ -3,6 +3,50 @@
 All notable changes to Tript are recorded here. Versions before 0.1.0-alpha.10 were not tracked in
 this file; their notes are on the [GitHub releases page](https://github.com/LeSqueed/Tript/releases).
 
+## 1.3.0 (2026-12-20)
+
+### New app
+
+- **Tript has a new, native window.** The app no longer runs inside a built-in web browser. It looks
+  and works as before, but it is one process instead of seven and uses less than half the memory
+  while it sits idle (about 226 MB instead of 558 MB on our test PC).
+- **Smoother playback that is lighter on your PC.** The player now draws video straight from your
+  graphics card without copying each frame, so recordings play without dropped frames and use less
+  CPU. Resizing the window during playback no longer slowly eats graphics memory.
+- **Click the video to play or pause.**
+
+### Audio
+
+- **Switch audio tracks in the player.** If a recording has more than one audio track, such as game
+  and voice chat, a new button next to the volume lets you pick which one to hear, or choose
+  **All tracks (mixed)** to hear them together. Press **A** to cycle through them.
+- **Audio tracks keep their names.** New recordings store each track under the name you gave it in
+  Settings → Audio, and clips made from them keep those names, so other video players and editors
+  show them too.
+
+### Games
+
+- **Uninstalled games no longer block your game list.** If a game in Settings → Games had been
+  uninstalled or moved, Tript refused to save any change to the list, even removing that game. Such
+  games are now marked **Executable not found** so you can fix or remove them, and the rest of the
+  list saves normally.
+- **The add-game prompt stays when you switch away from the game.** Alt-tabbing out of a game to
+  answer **Add** or **Ignore** made the prompt disappear until you went back to the game. It now
+  stays as long as the game is running.
+
+### Fixes
+
+- **Game capture sets itself up the same way OBS does.** Tript now installs its game-capture
+  helper where OBS keeps it, which some games need (for example Vulkan games and some store apps),
+  and the log no longer warns about a missing hook file.
+
+### Under the hood
+
+- **Tript no longer runs local web servers.** The local web page and video server that the old
+  window needed are gone, so nothing on your PC can reach Tript through them.
+- **Linux: new dependency.** The Linux package now needs **libmpv** instead of WebKitGTK and
+  GStreamer. `install.sh` checks for it.
+
 ## 1.2.5 (2026-12-19)
 
 ### Performance

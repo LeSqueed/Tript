@@ -47,6 +47,7 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
     private volatile int _wantedHeight;
     private volatile bool _redraw;
 
+    // Replaced on the UI thread while the render thread waits for it; read by the render thread.
     private RingTexture[] _ring = [];
     private int _next;
 
@@ -221,8 +222,8 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
 
             var flags = LibMpv.mpv_render_context_update(_render);
             var resized = _ring.Length == 0 || _ring[0].Width != _wantedWidth || _ring[0].Height != _wantedHeight;
-            if (resized)
-                Resize(_wantedWidth, _wantedHeight);
+            if (resized && !Resize(_wantedWidth, _wantedHeight))
+                return;
             if ((flags & 1) == 0 && !resized && !_redraw)
                 continue;
             _redraw = false;
@@ -252,7 +253,7 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
 
     private async void Present(RingTexture slot)
     {
-        if (_surface is null || slot.Image is null || slot.Released)
+        if (_surface is null || slot.Image is null || slot.Released || slot.Image.ImportCompleted.IsFaulted)
             return;
         try
         {
@@ -266,32 +267,47 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
     }
 
     // Runs on the render thread. Textures are made here; importing them is the compositor's job and
-    // happens on the UI thread, which this waits for so the ring is complete before rendering.
-    private void Resize(int width, int height)
+    // happens on the UI thread, which this waits for so the ring is complete before rendering. The
+    // wait gives up when the view is being detached: OnDetachedFromVisualTree joins this thread on the
+    // UI thread, so a blocking Invoke here would deadlock a close that lands during a resize.
+    private bool Resize(int width, int height)
     {
-        var old = _ring;
         var ring = new RingTexture[RingSize];
         for (var i = 0; i < RingSize; i++)
             ring[i] = RingTexture.Create(_device!, width, height);
 
-        Dispatcher.UIThread.Invoke(() =>
+        var imported = Dispatcher.UIThread.InvokeAsync(() =>
         {
+            // Detached while this waited: the view released the ring it had, so this one goes too.
+            if (_surface is null)
+            {
+                ReleaseRing(ring);
+                return;
+            }
             foreach (var slot in ring)
             {
                 slot.Image = _interop!.ImportImage(
-                    new PlatformHandle(slot.SharedHandle, KnownPlatformGraphicsExternalImageHandleTypes.D3D11TextureNtHandle),
+                    new PlatformHandle(slot.Shared.Handle, KnownPlatformGraphicsExternalImageHandleTypes.D3D11TextureNtHandle),
                     new PlatformGraphicsExternalImageProperties
                     {
                         Width = width,
                         Height = height,
                         Format = PlatformGraphicsExternalImageFormat.B8G8R8A8UNorm,
                     });
+                slot.Shared.Imported(slot.Image.ImportCompleted,
+                    exception => Log?.Invoke($"texture import failed: {exception.Message}"));
             }
-            ReleaseRing(old);
-        });
+            ReleaseRing(_ring);
+            _ring = ring;
+        }).GetTask();
 
-        _ring = ring;
+        while (!imported.Wait(50))
+        {
+            if (_stopping)
+                return false;
+        }
         _next = 0;
+        return true;
     }
 
     // UI thread only: the imported images belong to the compositor.
@@ -314,14 +330,14 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
         {
             Texture = texture;
             Mutex = mutex;
-            SharedHandle = sharedHandle;
+            Shared = new SharedHandleLifetime(sharedHandle, handle => CloseHandle(handle));
             Width = width;
             Height = height;
         }
 
         public ID3D11Texture2D Texture { get; }
         public IDXGIKeyedMutex Mutex { get; }
-        public nint SharedHandle { get; }
+        public SharedHandleLifetime Shared { get; }
         public int Width { get; }
         public int Height { get; }
         public ICompositionImportedGpuImage? Image { get; set; }
@@ -367,7 +383,7 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
             Image?.DisposeAsync();
             Mutex.Dispose();
             Texture.Dispose();
-            CloseHandle(SharedHandle);
+            Shared.Release();
         }
 
         [DllImport("kernel32.dll")]

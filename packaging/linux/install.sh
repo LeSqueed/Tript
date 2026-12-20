@@ -51,9 +51,7 @@ has_library() {
 report_missing_dependencies() {
     missing=""
     has_library libobs.so || missing="$missing\n  - OBS Studio 30.1 or newer (package: obs-studio)"
-    has_library libwebkit2gtk-4.1.so || missing="$missing\n  - WebKitGTK 4.1 (Debian/Ubuntu: libwebkit2gtk-4.1-0, Fedora: webkit2gtk4.1, Arch: webkit2gtk-4.1)"
-    command -v gst-inspect-1.0 >/dev/null 2>&1 && ! gst-inspect-1.0 autoaudiosink >/dev/null 2>&1 &&
-        missing="$missing\n  - GStreamer good plugins (gstreamer1.0-plugins-good / gst-plugins-good)"
+    has_library libmpv.so.2 || missing="$missing\n  - libmpv, the video player (Debian/Ubuntu: libmpv2, Fedora: mpv-libs, Arch: mpv)"
     [ -n "$(find_muxer)" ] || missing="$missing\n  - obs-ffmpeg-mux (ships with obs-studio)"
     command -v ffmpeg >/dev/null 2>&1 || missing="$missing\n  - ffmpeg (for clips and thumbnails)"
 
@@ -76,7 +74,7 @@ install() {
     mkdir -p "$bin_dir" "$(dirname "$desktop_file")" "$(dirname "$icon_file")"
     ln -sf "$install_dir/tript" "$bin_dir/tript"
     sed "s#@EXEC@#$install_dir/tript#" "$package_dir/tript.desktop.in" >"$desktop_file"
-    cp "$install_dir/app/dist/tript.png" "$icon_file"
+    cp "$install_dir/app/assets/tript.png" "$icon_file"
     refresh_desktop_caches
 
     echo "Tript is installed. Start it from your application menu or run: tript"

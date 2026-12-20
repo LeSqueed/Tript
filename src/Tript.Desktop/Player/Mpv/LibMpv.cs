@@ -31,7 +31,7 @@ internal static unsafe partial class LibMpv
         }
 
         throw new DllNotFoundException(OperatingSystem.IsWindows()
-            ? "libmpv-2.dll was not found beside Tript.Desktop."
+            ? "libmpv-2.dll was not found beside Tript."
             : "libmpv.so.2 was not found; install libmpv (libmpv2 on Debian/Ubuntu, mpv-libs on Fedora).");
     }
 

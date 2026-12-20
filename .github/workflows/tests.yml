@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: |
           $failed = $false
-          foreach ($project in 'App','Detection','Media','Recorder','Settings','GameDiscovery') {
+          foreach ($project in 'App','Detection','Media','Recorder','Settings','GameDiscovery','Desktop') {
             dotnet test "tests/Tript.$project.Tests" -c Release -f net10.0 --nologo -m:1 `
               --logger trx --results-directory TestResults
             if ($LASTEXITCODE -ne 0) { $failed = $true }

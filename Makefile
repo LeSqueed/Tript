@@ -7,14 +7,14 @@
 #   linux      publish a framework-dependent Linux build into dist/<config>
 #   windows    publish a Windows build with Tript.exe at dist/<config>-win and its runtime under App/
 #   linux-package  build the self-contained Linux tarball + .sha256 into dist/<config>-linux
-#   shell      build the frontend + publish the desktop shell (Tript.Shell, Photino window)
-#   publish-shell-win  publish the Windows desktop shell (Tript.Shell, Photino window) into App/
+#   desktop    publish the desktop app (Tript.Desktop, shipped as Tript.Shell) into dist/<config>
+#   publish-desktop-win  publish the Windows desktop app (Tript.Desktop) into App/ as Tript.Shell.exe
 #   launcher-windows   build the native Windows Tript.exe launcher (requires mingw-w64)
 #   obs-fetch  download the pinned OBS Studio Windows portable zip into third_party/
 #   ffmpeg-fetch  download the pinned, checksum-verified ffmpeg Windows build into third_party/
-#   libmpv-fetch  download the pinned, checksum-verified libmpv Windows build (Tript.Desktop's player)
+#   libmpv-fetch  download the pinned, checksum-verified libmpv Windows build (the video player) + its license
 #   test       run the .NET test suite + the frontend Vitest suite
-#   run        run the assembled binary; prefers the desktop shell, falls back to the headless host
+#   run        run the assembled binary; prefers the desktop app, falls back to the headless host
 #   cut-release  bump the version, commit, tag, and push; triggers .github/workflows/release.yml
 #   clean      remove build outputs
 #
@@ -29,6 +29,7 @@
 #   OBS_URL=<url>                 override the OBS zip download URL
 #   FFMPEG_TAG / FFMPEG_BUILD / FFMPEG_SHA256   pinned BtbN ffmpeg build bundled on Windows
 #   LIBMPV_TAG / LIBMPV_BUILD / LIBMPV_SHA256   pinned shinchiro libmpv build (keep LibMpvTag in Tript.Desktop.csproj in step)
+#   LIBMPV_COMMIT / LIBMPV_LICENSE_SHA256 / LIBMPV_COPYRIGHT_SHA256   the mpv commit that build is from, and its license files
 #   WIN_LAUNCHER_CC=<compiler>    mingw-w64 C compiler (default x86_64-w64-mingw32-gcc)
 #   WIN_LAUNCHER_WINDRES=<tool>   mingw-w64 resource compiler (default x86_64-w64-mingw32-windres)
 #   VERSION=<x.y.z-suffix>        cut-release: version to bump to (default: auto-increment)
@@ -39,11 +40,12 @@
 # Linux places the frontend beside the host as ./dist. Windows packages place the host and frontend
 # under App/ so the package root contains only the user-facing launcher.
 #
-# The desktop shell (shell/publish-shell) publishes src/Tript.Shell next to the app host. The shell
-# reuses the app host's construction seam and points a native Photino window at the same UI. On
-# Linux it needs the webkit2gtk-4.1 system package (NOT webkitgtk-6.0); see README. `run` prefers
-# the shell binary when it has been built and falls back to the headless host (which prints the UI
-# URL at http://localhost:8892/).
+# The desktop app (desktop/publish-desktop) publishes src/Tript.Desktop, the native Avalonia window
+# that runs the app host in-process. It ships as Tript.Shell(.exe), the name of the Photino shell it
+# replaced: installed launchers start App\Tript.Shell.exe and installed updaters only accept a
+# package that holds it, and the executable name is what gives the app Tript's own registrations
+# (Run entry, tray icon, Start Menu shortcut). A development build keeps the name Tript.Desktop.
+# Its video player needs libmpv: bundled on Windows, the system's libmpv.so.2 on Linux.
 
 CONFIG ?= Debug
 RID ?= linux-x64
@@ -62,8 +64,17 @@ LIBMPV_TAG ?= 20261210
 LIBMPV_BUILD ?= mpv-dev-x86_64-20261210-git-afd386480c
 LIBMPV_SHA256 ?= 9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
 LIBMPV_URL ?= https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/$(LIBMPV_TAG)/$(LIBMPV_BUILD).7z
-# The archive is 7z. Windows' own tar (bsdtar) reads it; Git Bash's GNU tar, first on PATH there, does not.
+LIBMPV_COMMIT ?= afd386480c
+LIBMPV_LICENSE_URL ?= https://raw.githubusercontent.com/mpv-player/mpv/$(LIBMPV_COMMIT)
+LIBMPV_LICENSE_SHA256 ?= edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6
+LIBMPV_COPYRIGHT_SHA256 ?= bfe9ee4cceabcb8ecbfadf208d04156f73d801e6a57369a5606bb8341e204a23
+# The archive is 7z, which bsdtar reads. On Windows that is the system's own tar: Git Bash's GNU tar,
+# first on PATH there, does not read 7z. The release builds on Linux with libarchive-tools.
+ifeq ($(OS),Windows_NT)
 LIBMPV_UNPACK ?= /c/Windows/System32/tar.exe -xf
+else
+LIBMPV_UNPACK ?= bsdtar -xf
+endif
 
 # ---- derived paths ----
 WEB_SRC := src/Tript.Web
@@ -71,7 +82,9 @@ APP_CS := src/Tript.App
 PUBLISH_DIR := $(DIST_DIR)/$(CONFIG)
 WIN_PUBLISH_DIR := $(DIST_DIR)/$(CONFIG)-win
 WIN_APP_DIR := $(WIN_PUBLISH_DIR)/App
-SHELL_BIN := $(PUBLISH_DIR)/Tript.Shell
+# The shipped name of Tript.Desktop's executable; see the desktop app note above.
+SHIPPED_EXE := Tript.Shell
+SHELL_BIN := $(PUBLISH_DIR)/$(SHIPPED_EXE)
 OBS_ARCHIVE := third_party/obs-studio-$(OBS_VERSION).zip
 OBS_DIR := third_party/obs-studio-$(OBS_VERSION)
 OBS_EXTRACTED := third_party/obs-studio-$(OBS_VERSION)-x64
@@ -83,8 +96,8 @@ WIN_LAUNCHER_CC ?= x86_64-w64-mingw32-gcc
 WIN_LAUNCHER_WINDRES ?= x86_64-w64-mingw32-windres
 
 .PHONY: all dev release linux windows obs-fetch ffmpeg-fetch libmpv-fetch restore-windows test test-dotnet test-web test-integration test-all
-.PHONY: run clean shell publish-shell cut-release
-.PHONY: web frontend publish publish-linux publish-windows publish-shell-win assemble-windows launcher-windows
+.PHONY: run clean desktop publish-desktop cut-release
+.PHONY: web frontend publish publish-linux publish-windows publish-desktop-win assemble-windows launcher-windows
 .PHONY: linux-package
 
 all: linux
@@ -107,11 +120,10 @@ publish-linux: web
 
 # Windows: self-contained publish + bundled OBS.
 publish-windows: restore-windows
-	$(MAKE) web
 	$(MAKE) obs-fetch
 	rm -rf $(WIN_PUBLISH_DIR)
 	mkdir -p $(WIN_APP_DIR)
-	$(MAKE) publish-shell-win
+	$(MAKE) publish-desktop-win
 	$(MAKE) assemble-windows
 	$(MAKE) launcher-windows
 
@@ -132,10 +144,7 @@ OBS_MODULES := obs-x264 obs-ffmpeg obs-outputs obs-nvenc obs-qsv11 win-capture i
 OBS_BIN_CORE := obs.dll libobs-d3d11.dll libobs-winrt.dll libobs-opengl.dll \
 	libx264-164.dll datachannel.dll libcurl.dll librist.dll srt.dll w32-pthreads.dll zlib.dll
 
-assemble-windows: obs-fetch ffmpeg-fetch
-	# Copy the built frontend as ./dist (the app host serves it from next to the binary).
-	mkdir -p $(WIN_APP_DIR)/dist
-	cp -r $(WEB_SRC)/dist/* $(WIN_APP_DIR)/dist/
+assemble-windows: obs-fetch ffmpeg-fetch libmpv-fetch
 	# Optional offline fallback. Thin releases download only models for detected games.
 	mkdir -p $(WIN_APP_DIR)/data/ocr
 	cp -r data/ocr/* $(WIN_APP_DIR)/data/ocr/
@@ -208,6 +217,11 @@ assemble-windows: obs-fetch ffmpeg-fetch
 	cp $(FFMPEG_EXTRACTED)/bin/*.dll $(WIN_APP_DIR)/vendor/ffmpeg/
 	cp $(FFMPEG_EXTRACTED)/LICENSE.txt $(WIN_APP_DIR)/vendor/ffmpeg/
 
+	# libmpv for the video player, loaded from beside the executable. Its license travels like ffmpeg's.
+	cp $(LIBMPV_EXTRACTED)/libmpv-2.dll $(WIN_APP_DIR)/
+	mkdir -p $(WIN_APP_DIR)/vendor/libmpv
+	cp $(LIBMPV_EXTRACTED)/LICENSE.GPL $(LIBMPV_EXTRACTED)/Copyright $(WIN_APP_DIR)/vendor/libmpv/
+
 launcher-windows:
 	mkdir -p $(WIN_PUBLISH_DIR)/.launcher
 	$(WIN_LAUNCHER_WINDRES) -I src/Tript.Web/public -O coff \
@@ -217,43 +231,38 @@ launcher-windows:
 		-o $(WIN_PUBLISH_DIR)/Tript.exe -luser32
 	rm -rf $(WIN_PUBLISH_DIR)/.launcher
 
-# ---- shell (desktop window) ----
-# Publish the desktop shell (Photino webview) next to the app host. The shell reuses the app host's
-# construction seam and serves the same UI; it needs webkit2gtk-4.1 on Linux (see README).
-publish-shell:
-	dotnet publish src/Tript.Shell/Tript.Shell.csproj -f net10.0 -c $(CONFIG) -r $(RID) \
+# ---- desktop app (native window) ----
+# The apphost finds Tript.Desktop.dll by the name built into it, so renaming the executable is safe.
+publish-desktop:
+	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0 -c $(CONFIG) -r $(RID) \
 		--self-contained $(SELF_CONTAINED) -p:EnableTraining=$(TRAINING) \
 		-o $(PUBLISH_DIR)
-	# The shell resolves its UI root from ./dist next to the binary (DefaultWebRoot prefers the
-	# published layout), so the built frontend must ship into the publish folder here: a shell
-	# build must not depend on a prior publish-linux having populated it.
-	mkdir -p $(PUBLISH_DIR)/dist
-	cp -r $(WEB_SRC)/dist/* $(PUBLISH_DIR)/dist/
+	mv -f $(PUBLISH_DIR)/Tript.Desktop $(PUBLISH_DIR)/$(SHIPPED_EXE)
 
-# Windows variant of publish-shell: publish the desktop shell under App/ so the package root exposes
-# only the native Tript.exe launcher. Photino.Native 4.0.22 ships its
-# win-x64 payload (Photino.Native.dll + WebView2Loader.dll) via runtimes/win-x64/native, which
-# self-contained win-x64 publish lands automatically.
-publish-shell-win: restore-windows
-	dotnet publish src/Tript.Shell/Tript.Shell.csproj -f net10.0-windows10.0.19041.0 -c $(CONFIG) -r win-x64 \
+# Windows variant: publish the desktop app under App/ so the package root exposes only the native
+# Tript.exe launcher. App/dist is not used any more, but updaters up to 1.2.x refuse a package
+# without it, so it ships with a note until every install has moved past them.
+publish-desktop-win: restore-windows
+	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0-windows10.0.19041.0 -c $(CONFIG) -r win-x64 \
 		--self-contained true -p:EnableTraining=$(TRAINING) \
 		-p:RestoreLockedMode=true -o $(WIN_APP_DIR)
+	mv -f $(WIN_APP_DIR)/Tript.Desktop.exe $(WIN_APP_DIR)/$(SHIPPED_EXE).exe
+	# SkiaSharp's and HarfBuzzSharp's native symbol files are ~100 MB and nothing reads them.
 	rm -f $(WIN_APP_DIR)/Tript.App.exe $(WIN_APP_DIR)/Tript.App.deps.json \
-		$(WIN_APP_DIR)/Tript.App.runtimeconfig.json
-	# Keep the Windows publish self-contained too; dotnet publish does not build or copy the Vite UI.
+		$(WIN_APP_DIR)/Tript.App.runtimeconfig.json $(WIN_APP_DIR)/lib*.pdb
 	mkdir -p $(WIN_APP_DIR)/dist
-	cp -r $(WEB_SRC)/dist/* $(WIN_APP_DIR)/dist/
+	cp packaging/windows/dist-README.txt $(WIN_APP_DIR)/dist/README.txt
 
 # Directory.Build.props declares RuntimeIdentifiers=win-x64, so the committed lock files already carry
 # the win-x64 graph and any restore reproduces it. These two stay as an explicit pre-publish step: a
 # locked publish must fail loudly if the graph is somehow missing rather than quietly restoring it.
 restore-windows:
 	dotnet restore src/Tript.App/Tript.App.csproj -p:RuntimeIdentifier=win-x64 -p:RestoreForceEvaluate=true --nologo
-	dotnet restore src/Tript.Shell/Tript.Shell.csproj -p:RuntimeIdentifier=win-x64 -p:RestoreForceEvaluate=true --nologo
+	dotnet restore src/Tript.Desktop/Tript.Desktop.csproj -p:RuntimeIdentifier=win-x64 -p:RestoreForceEvaluate=true --nologo
 
-shell: web publish-shell
-	@echo "Shell built at: $(PUBLISH_DIR)/Tript.Shell"
-	@echo "Run it with:    make run   (or ./Tript.Shell directly)"
+desktop: publish-desktop
+	@echo "Desktop app built at: $(SHELL_BIN)"
+	@echo "Run it with:          make run   (or ./$(SHIPPED_EXE) directly)"
 
 # ---- OBS download ----
 obs-fetch: $(OBS_ARCHIVE) $(OBS_EXTRACTED)
@@ -283,7 +292,7 @@ $(FFMPEG_EXTRACTED): $(FFMPEG_ARCHIVE)
 	touch $(FFMPEG_EXTRACTED)
 
 # ---- libmpv download (Tript.Desktop's video player; Linux uses the distribution's libmpv) ----
-libmpv-fetch: $(LIBMPV_ARCHIVE) $(LIBMPV_EXTRACTED)
+libmpv-fetch: $(LIBMPV_ARCHIVE) $(LIBMPV_EXTRACTED) $(LIBMPV_EXTRACTED)/LICENSE.GPL $(LIBMPV_EXTRACTED)/Copyright
 
 $(LIBMPV_ARCHIVE):
 	mkdir -p third_party
@@ -297,25 +306,36 @@ $(LIBMPV_EXTRACTED): $(LIBMPV_ARCHIVE)
 	$(LIBMPV_UNPACK) $(LIBMPV_ARCHIVE) -C $(LIBMPV_EXTRACTED)
 	touch $(LIBMPV_EXTRACTED)
 
+# The archive carries no license; mpv's own files from the commit it was built from go with the dll.
+$(LIBMPV_EXTRACTED)/LICENSE.GPL: | $(LIBMPV_EXTRACTED)
+	curl -L --fail -o $@.part $(LIBMPV_LICENSE_URL)/LICENSE.GPL
+	echo "$(LIBMPV_LICENSE_SHA256)  $@.part" | sha256sum -c -
+	mv $@.part $@
+
+$(LIBMPV_EXTRACTED)/Copyright: | $(LIBMPV_EXTRACTED)
+	curl -L --fail -o $@.part $(LIBMPV_LICENSE_URL)/Copyright
+	echo "$(LIBMPV_COPYRIGHT_SHA256)  $@.part" | sha256sum -c -
+	mv $@.part $@
+
 # ---- aliases ----
 dev: publish-linux
 	$(MAKE) run
 
 release:
-	@echo "Building the release app (headless host + desktop shell)..."
-	$(MAKE) CONFIG=Release TRAINING=$(TRAINING) linux publish-shell
+	@echo "Building the release app (headless host + desktop app)..."
+	$(MAKE) CONFIG=Release TRAINING=$(TRAINING) linux publish-desktop
 	@echo ""
 	@echo "Built the release app at: $(DIST_DIR)/Release/"
 	@echo "Run it with:              make run CONFIG=Release   (prefers the native window)"
-	@echo "Or run the window directly: ./$(DIST_DIR)/Release/Tript.Shell"
+	@echo "Or run the window directly: ./$(DIST_DIR)/Release/$(SHIPPED_EXE)"
 	@echo "The headless host (prints the UI URL) is: ./$(DIST_DIR)/Release/Tript.App"
 
 linux: publish-linux
 
 # ---- linux package ----
-# A self-contained tarball: the .NET runtime ships inside, OBS, WebKitGTK and GStreamer stay system
-# dependencies. install.sh installs it for the current user and links the system obs-ffmpeg-mux
-# beside the app, where libobs looks for it.
+# A self-contained tarball: the .NET runtime ships inside, OBS and libmpv stay system dependencies.
+# install.sh installs it for the current user and links the system obs-ffmpeg-mux beside the app,
+# where libobs looks for it. The headless Tript.App ships too: it is what the package smoke test starts.
 PACKAGE_VERSION = $(shell sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
 LINUX_PACKAGE_NAME = Tript-$(PACKAGE_VERSION)-linux-x64
 LINUX_PACKAGE_ROOT = $(DIST_DIR)/$(CONFIG)-linux
@@ -324,10 +344,11 @@ LINUX_PACKAGE_DIR = $(LINUX_PACKAGE_ROOT)/$(LINUX_PACKAGE_NAME)
 linux-package: web
 	rm -rf $(LINUX_PACKAGE_ROOT)
 	mkdir -p $(LINUX_PACKAGE_DIR)/app
-	for project in $(APP_CS)/Tript.App.csproj src/Tript.Shell/Tript.Shell.csproj; do \
+	for project in $(APP_CS)/Tript.App.csproj src/Tript.Desktop/Tript.Desktop.csproj; do \
 		dotnet publish $$project -f net10.0 -c $(CONFIG) -r linux-x64 --self-contained true \
 			-p:EnableTraining=$(TRAINING) -p:RestoreLockedMode=true -o $(LINUX_PACKAGE_DIR)/app || exit 1; \
 	done
+	mv -f $(LINUX_PACKAGE_DIR)/app/Tript.Desktop $(LINUX_PACKAGE_DIR)/app/$(SHIPPED_EXE)
 	mkdir -p $(LINUX_PACKAGE_DIR)/app/dist
 	cp -r $(WEB_SRC)/dist/* $(LINUX_PACKAGE_DIR)/app/dist/
 	rm -f $(LINUX_PACKAGE_DIR)/app/obs-ffmpeg-mux $(LINUX_PACKAGE_DIR)/app/*.pdb
@@ -383,12 +404,11 @@ cut-release:
 # The app host is headless: it prints READY on stdout and serves its UI over HTTP. There is no
 # window; the URL is printed on stdout and no browser is opened. Use FAKE_RECORDER=false to record
 # with real OBS (needs a display server and a system obs-studio install). `run` prefers the desktop
-# shell (Tript.Shell) when it has been built (make shell) and falls back to the headless host
-# otherwise.
+# app when it has been built (make desktop) and falls back to the headless host otherwise.
 run:
 	@if [ -x "$(SHELL_BIN)" ]; then \
-		echo "Launching desktop shell..."; \
-		cd $(PUBLISH_DIR) && ./Tript.Shell $$([ "$(FAKE_RECORDER)" = "true" ] && echo --fake-recorder); \
+		echo "Launching the desktop app..."; \
+		cd $(PUBLISH_DIR) && ./$(SHIPPED_EXE) $$([ "$(FAKE_RECORDER)" = "true" ] && echo --fake-recorder); \
 	else \
 		echo "No shell binary at $(SHELL_BIN); falling back to headless host."; \
 		cd $(PUBLISH_DIR) && ./Tript.App $$([ "$(FAKE_RECORDER)" = "true" ] && echo --fake-recorder) \
@@ -405,7 +425,8 @@ run:
 # meant make stopped at the first failure and the entire frontend suite was silently skipped
 # whenever anything on the .NET side failed.
 UNIT_TEST_PROJECTS := tests/Tript.App.Tests tests/Tript.Detection.Tests tests/Tript.Media.Tests \
-	tests/Tript.Recorder.Tests tests/Tript.Settings.Tests tests/Tript.GameDiscovery.Tests
+	tests/Tript.Recorder.Tests tests/Tript.Settings.Tests tests/Tript.GameDiscovery.Tests \
+	tests/Tript.Desktop.Tests
 
 test:
 	@fail=0; \

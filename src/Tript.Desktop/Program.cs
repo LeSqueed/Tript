@@ -124,5 +124,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // Matches StartupWMClass in packaging/linux/tript.desktop.in, which ties the window to its launcher.
+            .With(new X11PlatformOptions { WmClass = "Tript" })
             .LogToTrace();
 }

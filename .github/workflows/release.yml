@@ -60,8 +60,9 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Install the launcher's cross-compiler
-        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      # bsdtar (libarchive-tools) unpacks the pinned libmpv build, a 7z archive.
+      - name: Install the launcher's cross-compiler and the libmpv unpacker
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64 libarchive-tools
 
       # Tript.App.csproj copies config/resolver.json into the build as is, so overwriting the
       # checked-in localhost default here bakes the production resolver into the release.

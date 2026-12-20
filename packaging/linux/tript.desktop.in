@@ -9,4 +9,4 @@ Terminal=false
 Categories=AudioVideo;Video;Recorder;Game;
 Keywords=record;clip;capture;obs;highlight;
 StartupNotify=true
-StartupWMClass=Tript.Shell
+StartupWMClass=Tript

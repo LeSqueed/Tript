@@ -8,7 +8,7 @@
 #define MARKER_CAPACITY 4096
 #define MARKER_TOKEN_CAPACITY 256
 
-// Mirrored in src/Tript.Shell/ShellExitCodes.cs: the shell exits with this to apply a staged update.
+// Mirrored in src/Tript.ShellServices/ShellExitCodes.cs: the app exits with this to apply a staged update.
 #define TRIPT_EXIT_CODE_RESTART_FOR_UPDATE 90
 
 // A safety valve, not an expected case: stops the launcher from looping forever if the shell

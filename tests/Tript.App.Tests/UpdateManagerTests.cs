@@ -40,8 +40,20 @@ public sealed class UpdateManagerTests : IDisposable
         Assert.NotNull(marker);
         var stagedFolder = UpdateStagingPaths.StagedFolderPath(_installRoot, marker!.StagedFolderName);
         Assert.True(File.Exists(Path.Combine(stagedFolder, "Tript.Shell.exe")));
-        Assert.True(File.Exists(Path.Combine(stagedFolder, "dist", "index.html")));
+        Assert.True(File.Exists(Path.Combine(stagedFolder, "dist", "README.txt")));
         Assert.False(File.Exists(Path.Combine(stagedFolder, "Tript.exe")));
+    }
+
+    [Fact]
+    public async Task APackageWithoutTheOldWebUiFolder_IsStaged()
+    {
+        var zipBytes = BuildAppZip("Release-win", includeDist: false);
+        var handler = new RouteHandler(ReleaseRoutes(zipBytes, ValidHashOf(zipBytes)));
+        using var manager = CreateManager(handler);
+
+        await manager.CheckAsync(manual: true, CancellationToken.None);
+
+        Assert.Equal("ready", manager.Snapshot().Stage);
     }
 
     [Fact]
@@ -357,17 +369,24 @@ public sealed class UpdateManagerTests : IDisposable
         return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(releases));
     }
 
-    private static byte[] BuildAppZip(string topLevel, params (string Path, byte[] Content)[] extraEntries)
+    private static byte[] BuildAppZip(string topLevel, params (string Path, byte[] Content)[] extraEntries) =>
+        BuildAppZip(topLevel, includeDist: true, extraEntries);
+
+    // The shipped layout: dist/ holds only a note, kept for updaters up to 1.2.x that require the folder.
+    private static byte[] BuildAppZip(string topLevel, bool includeDist, params (string Path, byte[] Content)[] extraEntries)
     {
         using var stream = new MemoryStream();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             AddEntry(archive, $"{topLevel}/", []);
             AddEntry(archive, $"{topLevel}/App/", []);
-            AddEntry(archive, $"{topLevel}/App/dist/", []);
             AddEntry(archive, $"{topLevel}/Tript.exe", "launcher"u8.ToArray());
             AddEntry(archive, $"{topLevel}/App/Tript.Shell.exe", "shell"u8.ToArray());
-            AddEntry(archive, $"{topLevel}/App/dist/index.html", "<html/>"u8.ToArray());
+            if (includeDist)
+            {
+                AddEntry(archive, $"{topLevel}/App/dist/", []);
+                AddEntry(archive, $"{topLevel}/App/dist/README.txt", "kept for older updaters"u8.ToArray());
+            }
             foreach (var (path, content) in extraEntries)
                 AddEntry(archive, path, content);
         }

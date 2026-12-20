@@ -3,7 +3,7 @@
 # Copyright (c) 2026 LeSqueed and the Tript contributors
 #
 # Checks the Windows release zip holds everything Tript needs to start and record. The bundle ships
-# only the desktop shell, which needs a desktop to run, so its contents are checked instead.
+# only the desktop app, which needs a desktop to run, so its contents are checked instead.
 set -euo pipefail
 
 [[ $# -eq 1 ]] || { echo "Usage: $0 <Tript-<version>-win-x64.zip>" >&2; exit 2; }
@@ -16,8 +16,13 @@ missing=0
 for file in \
     Tript/Tript.exe \
     Tript/App/Tript.Shell.exe \
+    Tript/App/Tript.Desktop.dll \
     Tript/App/resolver.json \
-    Tript/App/dist/index.html \
+    Tript/App/dist/README.txt \
+    Tript/App/assets/tript.ico \
+    Tript/App/libmpv-2.dll \
+    Tript/App/vendor/libmpv/LICENSE.GPL \
+    Tript/App/vendor/libmpv/Copyright \
     Tript/App/bin/64bit/obs.dll \
     Tript/App/obs-plugins/64bit/win-capture.dll \
     Tript/App/obs-ffmpeg-mux.exe \

@@ -14,6 +14,9 @@ internal sealed class UpdateManager : IDisposable
     private const long MaximumPackageBytes = 2L * 1024 * 1024 * 1024;
     private const long MaximumExtractedBytes = 4L * 1024 * 1024 * 1024;
 
+    // What launcher.c starts from App\ (installed launchers are never updated, so the name is fixed).
+    internal const string ShippedExecutableName = "Tript.Shell.exe";
+
     private readonly string _installRoot;
     private readonly string _currentVersion;
     private readonly HttpClient _http;
@@ -201,7 +204,7 @@ internal sealed class UpdateManager : IDisposable
     }
 
     private bool StagedShellExists(UpdateMarker marker) => File.Exists(Path.Combine(
-        UpdateStagingPaths.StagedFolderPath(_installRoot, marker.StagedFolderName), "Tript.Shell.exe"));
+        UpdateStagingPaths.StagedFolderPath(_installRoot, marker.StagedFolderName), ShippedExecutableName));
 
     internal void SweepLeftovers()
     {
@@ -293,8 +296,7 @@ internal sealed class UpdateManager : IDisposable
             try
             {
                 ExtractAppSubtree(downloadPath, stagedPath);
-                if (!File.Exists(Path.Combine(stagedPath, "Tript.Shell.exe"))
-                    || !Directory.Exists(Path.Combine(stagedPath, "dist")))
+                if (!File.Exists(Path.Combine(stagedPath, ShippedExecutableName)))
                 {
                     throw new InvalidDataException("The downloaded update package looked incomplete.");
                 }

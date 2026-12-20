@@ -50,6 +50,8 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
     // Replaced on the UI thread while the render thread waits for it; read by the render thread.
     private RingTexture[] _ring = [];
     private int _next;
+    private long _rendered;
+    private long _skipped;
 
     public MpvPlayer? Player { get; init; }
 
@@ -104,6 +106,7 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
         _wake.Set();
         _renderThread?.Join();
         _renderThread = null;
+        Log?.Invoke($"{_rendered} frames rendered, {_skipped} skipped while the compositor held the texture");
 
         if (_render != nint.Zero)
         {
@@ -232,7 +235,11 @@ internal sealed class D3D11VideoView : Control, IVideoOutput
             _next = (_next + 1) % _ring.Length;
             // Fails only if the compositor still holds this texture three frames on; skip the frame.
             if (!slot.Acquire(0, AcquireTimeoutMs))
+            {
+                _skipped++;
                 continue;
+            }
+            _rendered++;
             RenderInto(slot);
             slot.ReleaseTo(1);
 

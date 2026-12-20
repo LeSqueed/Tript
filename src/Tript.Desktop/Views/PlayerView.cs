@@ -249,6 +249,9 @@ internal sealed class PlayerView : UserControl
         _vm.Training.PropertyChanged -= OnTrainingChanged;
 #endif
         _vm.Detach();
+        if (_player is { } player)
+            Log.Debug("Tript.Desktop player: decoder {Decoder}, {Dropped} frames dropped, {Delayed} delayed",
+                player.GetString("hwdec-current"), player.GetString("frame-drop-count"), player.GetString("vo-delayed-frame-count"));
         _videoHost.Child = null;
         _player?.Dispose();
     }

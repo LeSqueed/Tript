@@ -339,8 +339,9 @@ internal sealed class DesktopShell : IDisposable
     private void ShowFirstTime()
     {
         _everShown = true;
+        DevLaunch.PrepareFirstShow(_window);
         _window.Show();
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() || DevLaunch.Offscreen)
             return;
 
         if (_savedPlacement is { } saved && Handle is var handle && handle != IntPtr.Zero)

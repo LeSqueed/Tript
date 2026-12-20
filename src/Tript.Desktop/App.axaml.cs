@@ -62,6 +62,7 @@ internal sealed partial class App : Application
                 desktop.MainWindow = window;
             }
             viewModel.Connect();
+            Shell.DevLaunch.StartAutoPlay(viewModel);
         }
 
         base.OnFrameworkInitializationCompleted();

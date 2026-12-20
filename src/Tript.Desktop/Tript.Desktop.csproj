@@ -31,9 +31,11 @@
     <AvaloniaResource Include="Assets/tript.ico" />
     <!-- Files the shell services open by path: the tray icon, the toast/notification image and the
          notification sounds. -->
-    <None Include="Assets/tript.ico;Assets/tript.png" LinkBase="assets"
+    <!-- Link, not LinkBase: LinkBase is ignored for files inside the project, which would ship them
+         as "Assets" and miss the lowercase path on Linux. -->
+    <None Include="Assets/tript.ico;Assets/tript.png" Link="assets/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="Assets/sounds/*.wav" LinkBase="assets/sounds"
+    <None Include="Assets/sounds/*.wav" Link="assets/sounds/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <!-- The model-training screens exist only in EnableTraining builds (TRIPT_TRAINING); their XAML

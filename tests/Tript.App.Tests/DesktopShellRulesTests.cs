@@ -50,10 +50,10 @@ public sealed class DesktopShellRulesTests
     }
 
     [Fact]
-    public void ThePreviewIdentity_SharesNoRegistrationWithTheInstalledApp()
+    public void TheDevelopmentIdentity_SharesNoRegistrationWithTheInstalledApp()
     {
         var tript = ShellIdentity.Tript;
-        var preview = ShellIdentity.DesktopPreview;
+        var preview = ShellIdentity.Development;
 
         Assert.Equal(WindowsStartupRegistration.EntryName, tript.StartupEntryName);
         Assert.Equal(WindowsTrayPresence.DefaultIconGuid, tript.TrayIconGuid);
@@ -64,6 +64,20 @@ public sealed class DesktopShellRulesTests
         Assert.NotEqual(tript.TrayIconGuid, preview.TrayIconGuid);
         Assert.NotEqual(tript.WindowStateFileName, preview.WindowStateFileName);
         Assert.False(preview.OwnsStartMenuShortcut);
+    }
+
+    [Theory]
+    [InlineData("C:\\Tript\\App\\Tript.Shell.exe", false, true)]
+    [InlineData("C:\\Tript\\App\\tript.shell.exe", false, true)]
+    [InlineData("/home/me/.local/opt/tript/app/Tript.Shell", false, true)]
+    [InlineData("C:\\Tript\\App\\Tript.Shell.exe", true, false)]
+    [InlineData("C:\\src\\Tript.Desktop\\bin\\Debug\\Tript.Desktop.exe", false, false)]
+    [InlineData(null, false, false)]
+    public void OnlyTheShippedExecutable_TakesTriptsRegistrations(string? path, bool development, bool isTript)
+    {
+        var identity = ShellIdentity.ForExecutable(path, development);
+
+        Assert.Same(isTript ? ShellIdentity.Tript : ShellIdentity.Development, identity);
     }
 
     [Fact]
@@ -80,12 +94,12 @@ public sealed class DesktopShellRulesTests
     {
         var store = new RecordingStore();
         var registration = new WindowsStartupRegistration(store, isWindows: true,
-            ShellIdentity.DesktopPreview.StartupEntryName);
+            ShellIdentity.Development.StartupEntryName);
 
         registration.Apply(true, "C:\\dev\\Tript.Desktop.exe");
         registration.Apply(false, "C:\\dev\\Tript.Desktop.exe");
 
-        Assert.Equal([ShellIdentity.DesktopPreview.StartupEntryName, ShellIdentity.DesktopPreview.StartupEntryName],
+        Assert.Equal([ShellIdentity.Development.StartupEntryName, ShellIdentity.Development.StartupEntryName],
             store.Touched);
         Assert.DoesNotContain(WindowsStartupRegistration.EntryName, store.Touched);
     }

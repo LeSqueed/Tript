@@ -33,6 +33,18 @@ internal static class WindowsAppIdentity
         return File.Exists(launcherPath) ? launcherPath : shellPath;
     }
 
+    // Before any window exists: taskbar grouping and toasts then belong to the Start Menu shortcut's
+    // AppUserModelID, as they did when the Photino shell set it.
+    internal static void ApplyToCurrentProcess()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var result = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+        if (result != 0)
+            Console.Error.WriteLine($"Tript: could not set the AppUserModelID (0x{result:X8})");
+    }
+
     internal static void EnsureStartMenuShortcut(string targetExecutablePath, string? iconPath)
     {
         if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(targetExecutablePath))
@@ -74,6 +86,9 @@ internal static class WindowsAppIdentity
                 $"Tript.Shell: could not update the Start Menu shortcut: {exception.Message}");
         }
     }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 
     [ComImport]
     [Guid("00021401-0000-0000-C000-000000000046")]

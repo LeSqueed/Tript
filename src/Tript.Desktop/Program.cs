@@ -21,9 +21,6 @@ internal static class Program
 
     private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(90);
 
-    // Not Tript's own registrations until the cutover (M8): see ShellIdentity.DesktopPreview.
-    internal static readonly ShellIdentity Identity = ShellIdentity.DesktopPreview;
-
     private static string AssetRoot => Path.Combine(AppContext.BaseDirectory, "assets");
 
     [STAThread]
@@ -44,6 +41,10 @@ internal static class Program
         if (args.Contains(ExitArgument, StringComparer.Ordinal))
             return SingleInstance.RequestExit(ExitWait) ? 0 : ShellExitCodes.ExitRequestTimedOut;
 
+        var identity = ShellIdentity.ForExecutable(Environment.ProcessPath,
+            args.Contains(ShellIdentity.DevelopmentIdentityArgument, StringComparer.Ordinal));
+        args = args.Where(argument => argument != ShellIdentity.DevelopmentIdentityArgument).ToArray();
+
         // The native UI replaces the web one; --web-ui brings the servers back so the React UI can run
         // against the same host side by side.
         var options = AppOptions.Parse(args, Console.Error, webUiByDefault: false);
@@ -53,7 +54,7 @@ internal static class Program
         AppLog.InstallCrashHandlers();
         try
         {
-            return Run(options);
+            return Run(options, identity);
         }
         finally
         {
@@ -61,13 +62,15 @@ internal static class Program
         }
     }
 
-    private static int Run(AppOptions options)
+    private static int Run(AppOptions options, ShellIdentity identity)
     {
-        // Scoped by the executable path, as Tript.Shell's is, so a development build never reaches the
-        // installed app; at the cutover Tript.Desktop takes the installed path and with it the scope.
+        // Scoped by the executable path, so a development build never reaches the installed app.
         using var singleInstance = SingleInstance.TryAcquire();
         if (singleInstance is null)
             return 0;
+
+        if (identity.OwnsStartMenuShortcut)
+            WindowsAppIdentity.ApplyToCurrentProcess();
 
         // The dispatcher belongs to the thread that first touches it. The bridge posts from its reader
         // thread as soon as the host broadcasts, which can be before Avalonia starts, so claim it here.
@@ -92,7 +95,7 @@ internal static class Program
             App.CreateMainViewModel = () => new MainViewModel(new BackendClient(backend));
             App.AttachShell = (lifetime, window, viewModel) =>
             {
-                shell = new DesktopShell(backend.Host, singleInstance, Identity, lifetime, window, viewModel,
+                shell = new DesktopShell(backend.Host, singleInstance, identity, lifetime, window, viewModel,
                     AssetRoot);
                 shell.Start();
             };

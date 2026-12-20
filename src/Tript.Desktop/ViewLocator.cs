@@ -20,6 +20,7 @@ internal sealed class ViewLocator : IDataTemplate
         SessionClipsViewModel => new SessionClipsView(),
         PlayerViewModel player => new PlayerView(player),
         PlaceholderViewModel => new PlaceholderView(),
+        StreamerViewModel => new StreamerView(),
         SettingsViewModel => new SettingsView(),
         GeneralPageViewModel => new GeneralPageView(),
         RecordingPageViewModel => new RecordingPageView(),
@@ -34,5 +35,6 @@ internal sealed class ViewLocator : IDataTemplate
 
     public bool Match(object? data) =>
         data is LibraryViewModel or SessionsViewModel or SessionClipsViewModel or PlayerViewModel or PlaceholderViewModel
+            or StreamerViewModel
             or SettingsViewModel or SettingsPageViewModel;
 }

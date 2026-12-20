@@ -32,6 +32,11 @@
           </StackPanel>
 
           <ItemsControl Grid.Column="1" Margin="46,0,0,0" ItemsSource="{Binding Navigation}">
+            <ItemsControl.Styles>
+              <Style Selector="StackPanel > ContentPresenter" x:DataType="vm:NavItemViewModel">
+                <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+              </Style>
+            </ItemsControl.Styles>
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Orientation="Horizontal" Spacing="2" />

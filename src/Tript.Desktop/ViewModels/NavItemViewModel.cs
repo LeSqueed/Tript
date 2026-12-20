@@ -11,6 +11,9 @@ internal sealed partial class NavItemViewModel(string title, string glyph, Actio
     [ObservableProperty]
     private bool _isActive;
 
+    [ObservableProperty]
+    private bool _isVisible = true;
+
     public string Title { get; } = title;
 
     // Key of a StreamGeometry resource in Themes/Icons.axaml.

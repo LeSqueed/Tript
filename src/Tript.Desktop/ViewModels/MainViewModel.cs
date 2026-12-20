@@ -53,7 +53,6 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     private readonly NavItemViewModel _sessionsNav;
     private readonly NavItemViewModel _streamerNav;
     private readonly NavItemViewModel _settingsNav;
-    private readonly ViewModelBase _streamer = new PlaceholderViewModel("Streamer", "M6");
     private readonly AppToasts _appToasts;
     private SessionOrigin? _sessionOrigin;
     private bool _sessionFromPlayer;
@@ -78,6 +77,10 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPage))]
     private SessionClipsViewModel? _sessionReview;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentPage))]
+    private StreamerViewModel? _streamer;
 
     [ObservableProperty]
     private PlayerReturnRoute _playerReturnRoute = PlayerReturnRoute.Library;
@@ -107,10 +110,11 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
                 Sessions.StorageChanged();
         };
         Library.Trash.EntriesChanged += TryRestore;
+        Settings.Controller.Changed += _ => ApplyCapabilities();
 
         _libraryNav = AddNav("Library", "IconLibrary", ShowLibrary);
         _sessionsNav = AddNav("Sessions", "IconSessions", ShowSessions);
-        _streamerNav = AddNav("Streamer", "IconStreamer", () => LeaveFor(AppRoute.Streamer));
+        _streamerNav = AddNav("Streamer", "IconStreamer", ShowStreamer);
         _settingsNav = AddNav("Settings", "IconSettings", ShowSettings);
         UpdateNav();
 
@@ -140,7 +144,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         AppRoute.Player when Player is not null => Player,
         AppRoute.Session when SessionReview is not null => SessionReview,
         AppRoute.Sessions => Sessions,
-        AppRoute.Streamer => _streamer,
+        AppRoute.Streamer when Streamer is not null => Streamer,
         AppRoute.Settings => Settings,
         _ => Library,
     };
@@ -273,6 +277,30 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
 
     public void ShowSettings() => LeaveFor(AppRoute.Settings);
 
+    // The Streamer page mounts fresh each time, as the web's StreamerView does.
+    public void ShowStreamer()
+    {
+        if (!ObsSharing)
+            return;
+        if (Route != AppRoute.Streamer || Streamer is null)
+        {
+            Streamer = new StreamerViewModel(Send);
+            Streamer.Connect();
+        }
+        LeaveFor(AppRoute.Streamer);
+    }
+
+    // App.tsx: the Streamer tab exists only where OBS sharing does, and an open Streamer page goes
+    // back to the library once the host says it does not.
+    private bool ObsSharing => Settings.Controller.Capabilities.ObsSharing;
+
+    private void ApplyCapabilities()
+    {
+        _streamerNav.IsVisible = ObsSharing;
+        if (Route == AppRoute.Streamer && !ObsSharing)
+            ShowLibrary();
+    }
+
     // App.tsx's openStorageSettings and openGameSettings: Settings, on the section asked for.
     public void OpenStorageSettings()
     {
@@ -291,6 +319,8 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
         ClearPlayer();
         if (route != AppRoute.Session)
             CloseSessionReview();
+        if (route != AppRoute.Streamer)
+            Streamer = null;
         Route = route;
         UpdateNav();
     }
@@ -497,6 +527,7 @@ internal sealed partial class MainViewModel : ViewModelBase, IPlayerHost, ILibra
     {
         _appToasts.OnReceived(method, content);
         Settings.OnReceived(method, content);
+        Streamer?.OnReceived(method, content);
         switch (method)
         {
             case "state" when Messages.Read<StateMessage>(content)?.State is { } state:

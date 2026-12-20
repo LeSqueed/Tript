@@ -72,6 +72,14 @@ internal static class ShotRunner
             PumpUntil(() => viewModel.Library.Loaded, TimeSpan.FromSeconds(30));
             Shoot(window, viewModel, outDir, "library-all");
 
+            // docs/shots/streamer.png has sharing turned on.
+            viewModel.ShowStreamer();
+            PumpUntil(() => viewModel.Streamer?.HasSettings == true, TimeSpan.FromSeconds(15));
+            viewModel.Streamer!.ShareEnabled = true;
+            PumpUntil(() => viewModel.Streamer?.ShowShareWhen == true, TimeSpan.FromSeconds(15));
+            Shoot(window, viewModel, outDir, "streamer");
+            viewModel.ShowLibrary();
+
             viewModel.RecorderBar.StartCommand.Execute(null);
             PumpUntil(() => viewModel.RecorderBar.Recording, TimeSpan.FromSeconds(15));
             Pump(TimeSpan.FromSeconds(3.5));

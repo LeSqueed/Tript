@@ -1,0 +1,163 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
+<!-- StreamerView.tsx with StreamerView.css: 640 wide and centred. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tript.Desktop.ViewModels"
+             xmlns:views="using:Tript.Desktop.Views.Settings"
+             x:Class="Tript.Desktop.Views.StreamerView"
+             x:DataType="vm:StreamerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Ellipse.status-dot.neutral">
+      <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.para">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="21" />
+    </Style>
+    <Style Selector="TextBlock.step-marker">
+      <Setter Property="LineHeight" Value="21" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Button.streamer-link">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                     TextDecorations="Underline" LineHeight="21"
+                     FontWeight="{TemplateBinding FontWeight}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.streamer-link:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource BaseContentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.fact-label">
+      <Setter Property="Foreground" Value="{StaticResource MutedStrongBrush}" />
+      <Setter Property="Margin" Value="0,0,16,4" />
+    </Style>
+    <Style Selector="TextBlock.fact">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="20,20,20,32" Spacing="20" MaxWidth="640">
+      <Border IsVisible="{Binding ShowConflict}" Padding="12" BorderBrush="{StaticResource LineBrush}"
+              BorderThickness="1" CornerRadius="{StaticResource Radius}" Background="{StaticResource Base200Brush}">
+        <Grid ColumnDefinitions="3,*">
+          <Border Background="{StaticResource WarningBrush}" Margin="-12,-12,9,-12" CornerRadius="4,0,0,4" />
+          <TextBlock Grid.Column="1" Classes="para"
+                     Text="OBS is open and may be recording the same game as Tript. This can make one of them show a black screen. Turn on sharing below and use the Tript source in OBS instead of Game Capture." />
+        </Grid>
+      </Border>
+
+      <StackPanel Spacing="8">
+        <CheckBox Classes="toggle" IsChecked="{Binding ShareEnabled}" IsEnabled="{Binding HasSettings}"
+                  Content="Share the game picture with OBS" />
+        <StackPanel Spacing="5" IsVisible="{Binding ShowShareWhen}" Margin="0,8,0,0">
+          <TextBlock Classes="field-label" Text="When to share" />
+          <Border Classes="segmented">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton Classes="segment" GroupName="shareWhen" Content="Only while OBS is open"
+                           IsChecked="{Binding ShareWhileObsRuns, Mode=OneWay}" Command="{Binding ChooseShareWhenCommand}"
+                           CommandParameter="WhileObsRuns" />
+              <RadioButton Classes="segment" GroupName="shareWhen" Content="Always"
+                           IsChecked="{Binding ShareAlways, Mode=OneWay}" Command="{Binding ChooseShareWhenCommand}"
+                           CommandParameter="Always" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="hint" Text="Only while OBS is open saves your computer some work when you are not streaming." />
+        </StackPanel>
+      </StackPanel>
+
+      <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Classes="status-dot" Classes.neutral="{Binding ToneNeutral}" Classes.success="{Binding ToneSuccess}"
+                     Classes.warning="{Binding ToneWarning}" Classes.error="{Binding ToneError}" />
+            <TextBlock FontWeight="SemiBold" Text="{Binding StatusTitle}" />
+          </StackPanel>
+          <TextBlock Classes="muted small" Text="{Binding StatusDetail}" />
+          <TextBlock Classes="muted small" Text="{Binding BlockedReason}" IsVisible="{Binding ShowBlockedReason}" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="fact-label" Text="OBS" />
+            <TextBlock Grid.Column="1" Classes="fact" Text="{Binding ObsText}" />
+            <TextBlock Grid.Row="1" Classes="fact-label" Text="Source name in OBS" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="fact" Text="{Binding ShownName}" />
+            <TextBlock Grid.Row="2" Classes="fact-label" Text="Graphics card" IsVisible="{Binding ShowAdapter}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Classes="fact" Text="{Binding AdapterName}" IsVisible="{Binding ShowAdapter}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="subheading" Text="Why OBS and Tript can clash" />
+        <TextBlock Classes="para"
+                   Text="OBS and Tript use the same method to capture a game, and a game only works with one of them at a time. Leading to one of the applications receiving a black screen when they are competing. With sharing on, Tript hooks into the game and OBS gets the picture from Tript making sure they don't clash. Make sure to disable Game Capture in OBS." />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="subheading" Text="Set up OBS once" />
+        <Grid ColumnDefinitions="20,*" RowDefinitions="Auto,Auto,Auto,Auto">
+          <TextBlock Classes="step-marker" Text="1." />
+          <WrapPanel Grid.Column="1" Margin="0,0,0,4">
+            <TextBlock Classes="para" Text="Install the " xml:space="preserve" />
+            <Button Classes="streamer-link" Content="Spout2 Plugin" Command="{Binding OpenSpoutPluginCommand}" />
+            <TextBlock Classes="para" Text=" for OBS and restart OBS." xml:space="preserve" />
+          </WrapPanel>
+          <TextBlock Grid.Row="1" Classes="step-marker" Text="2." />
+          <TextBlock Grid.Row="1" Grid.Column="1" Classes="para" Margin="0,0,0,4"><Run Text="Add a Spout2 Capture source and pick " /><Run FontWeight="Bold" Text="{Binding ShownName}" /><Run Text=" as the sender." /></TextBlock>
+          <TextBlock Grid.Row="2" Classes="step-marker" Text="3." />
+          <TextBlock Grid.Row="2" Grid.Column="1" Classes="para" Margin="0,0,0,4"
+                     Text="Remove or disable the Game Capture source in OBS." />
+          <TextBlock Grid.Row="3" Classes="step-marker" Text="4." />
+          <TextBlock Grid.Row="3" Grid.Column="1" Classes="para"
+                     Text="If your computer has two graphics cards, make sure OBS and Tript use the same one." />
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="subheading" Text="Good to know" />
+        <Grid ColumnDefinitions="20,*" RowDefinitions="Auto,Auto,Auto">
+          <TextBlock Classes="step-marker" Text="•" />
+          <TextBlock Grid.Column="1" Classes="para" Margin="0,0,0,4"
+                     Text="The Tript source in OBS stays empty while Tript is closed or not recording a game. Your stream keeps running." />
+          <TextBlock Grid.Row="1" Classes="step-marker" Text="•" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Classes="para" Margin="0,0,0,4"
+                     Text="You can open OBS before or after Tript. Sharing starts on its own." />
+          <TextBlock Grid.Row="2" Classes="step-marker" Text="•" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Classes="para"
+                     Text="If you stop a recording yourself while the game is still open, OBS gets no picture until Tript records again." />
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="subheading" Text="Performance" />
+        <TextBlock Classes="para"
+                   Text="Sharing barely affects performance. The picture in OBS can be slightly delayed, for example about 17 ms at 60 FPS, which viewers will not notice. Recording in Tript while you stream does take some extra work from your computer. If your stream starts to stutter, lower the quality in Tript or OBS." />
+      </StackPanel>
+
+      <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+        <StackPanel Spacing="12">
+          <ToggleButton Classes="summary" Content="Advanced" IsChecked="{Binding AdvancedOpen}" />
+          <StackPanel Spacing="5" IsVisible="{Binding AdvancedOpen}">
+            <TextBlock Classes="field-label" Text="Sender name" />
+            <TextBox x:Name="SenderNameBox" Classes="input" Text="{Binding SenderName}"
+                     AutomationProperties.Name="Sender name"
+                     views:Commit.Command="{Binding CommitSenderNameCommand}" />
+            <TextBlock Classes="hint"
+                       Text="The name Tript shows up as in OBS. Use only letters, numbers, spaces and basic symbols." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

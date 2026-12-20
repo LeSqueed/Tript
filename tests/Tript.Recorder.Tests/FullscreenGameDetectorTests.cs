@@ -159,7 +159,7 @@ public sealed class FullscreenGameDetectorTests
     }
 
     [Fact]
-    public void ActiveCandidateClearsOnFirstMissingPoll()
+    public void ActiveCandidateClearsOnFirstMissingPollAfterItsProcessExited()
     {
         FullscreenGameCandidate? probed = new(41, "alpha", GamePath("alpha.exe"), StartTime(1));
         using var detector = Detector([], () => probed);
@@ -174,6 +174,93 @@ public sealed class FullscreenGameDetectorTests
         detector.WaitForCallbacks();
 
         Assert.Single(cleared);
+    }
+
+    [Fact]
+    public void ActiveCandidateStaysWhileItsProcessRunsInTheBackground()
+    {
+        FullscreenGameCandidate? probed = new(41, "alpha", GamePath("alpha.exe"), StartTime(1));
+        var running = true;
+        using var detector = Detector([], () => probed, _ => running);
+        var found = new List<FullscreenGameCandidate>();
+        var cleared = new List<FullscreenGameCandidate>();
+        detector.CandidateFound += found.Add;
+        detector.CandidateCleared += cleared.Add;
+
+        detector.PollOnce();
+        detector.PollOnce();
+        probed = null;
+        detector.PollOnce();
+        detector.PollOnce();
+        detector.WaitForCallbacks();
+        Assert.Single(found);
+        Assert.Empty(cleared);
+
+        running = false;
+        detector.PollOnce();
+        detector.WaitForCallbacks();
+        Assert.Single(cleared);
+    }
+
+    [Fact]
+    public void RefocusingABackgroundCandidate_DoesNotPromptAgain()
+    {
+        FullscreenGameCandidate? probed = new(41, "alpha", GamePath("alpha.exe"), StartTime(1));
+        using var detector = Detector([], () => probed, _ => true);
+        var found = new List<FullscreenGameCandidate>();
+        detector.CandidateFound += found.Add;
+
+        detector.PollOnce();
+        detector.PollOnce();
+        probed = null;
+        detector.PollOnce();
+        probed = new(41, "alpha", GamePath("alpha.exe"), StartTime(1));
+        detector.PollOnce();
+        detector.PollOnce();
+        detector.WaitForCallbacks();
+
+        Assert.Single(found);
+    }
+
+    [Fact]
+    public void AddingABackgroundCandidate_ClearsIt()
+    {
+        var path = GamePath("alpha.exe");
+        FullscreenGameCandidate? probed = new(41, "alpha", path, StartTime(1));
+        using var detector = Detector([], () => probed, _ => true);
+        var cleared = new List<FullscreenGameCandidate>();
+        detector.CandidateCleared += cleared.Add;
+
+        detector.PollOnce();
+        detector.PollOnce();
+        probed = null;
+        detector.PollOnce();
+        detector.UpdateKnownTargets([new("alpha-id", "alpha.exe", path)]);
+        detector.PollOnce();
+        detector.WaitForCallbacks();
+
+        Assert.Single(cleared);
+    }
+
+    [Fact]
+    public void ANewFullscreenCandidate_ReplacesABackgroundOne()
+    {
+        FullscreenGameCandidate? probed = new(41, "alpha", GamePath("alpha.exe"), StartTime(1));
+        using var detector = Detector([], () => probed, _ => true);
+        var transitions = new List<string>();
+        detector.CandidateFound += candidate => transitions.Add("found:" + candidate.ProcessId);
+        detector.CandidateCleared += candidate => transitions.Add("cleared:" + candidate.ProcessId);
+
+        detector.PollOnce();
+        detector.PollOnce();
+        probed = null;
+        detector.PollOnce();
+        probed = new(42, "beta", GamePath("beta.exe"), StartTime(2));
+        detector.PollOnce();
+        detector.PollOnce();
+        detector.WaitForCallbacks();
+
+        Assert.Equal(["found:41", "cleared:41", "found:42"], transitions);
     }
 
     [Fact]
@@ -346,8 +433,9 @@ public sealed class FullscreenGameDetectorTests
 
     private static FullscreenGameDetector Detector(
         IEnumerable<GameDetectionTarget> targets,
-        Func<FullscreenGameCandidate?> probe)
-        => new(targets, probe, TimeSpan.FromHours(1));
+        Func<FullscreenGameCandidate?> probe,
+        Func<FullscreenGameCandidate, bool>? isRunning = null)
+        => new(targets, probe, TimeSpan.FromHours(1), isRunning ?? (_ => false));
 
     private static string GamePath(params string[] parts)
         => Path.GetFullPath(Path.Combine(["test-games", .. parts]));

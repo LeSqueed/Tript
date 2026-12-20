@@ -241,6 +241,18 @@ public sealed class AppToastsTests
     }
 
     [Fact]
+    public void KeepsTheCandidateUpWithoutATimeoutSoItCanBeAnsweredLater()
+    {
+        Emit("gameCandidate", Candidate);
+        _timers.Advance(10 * 60 * 1000);
+        Assert.Contains(CandidatePath, Only().Message, StringComparison.Ordinal);
+        Assert.False(Only().Leaving);
+
+        Action("Add as custom game").Command.Execute(null);
+        AssertWire(new { requestId = "request-1", name = "firefox", executablePath = CandidatePath }, _sent[^1].Parameters);
+    }
+
+    [Fact]
     public void KeepsADifferentCandidateVisibleWhenAnotherExecutablesClearArrives()
     {
         Emit("gameCandidate", Candidate);

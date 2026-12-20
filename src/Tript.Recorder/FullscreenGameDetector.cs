@@ -20,6 +20,7 @@ public sealed class FullscreenGameDetector : PollingGameDetector
     private static readonly ProcessPathCache ProbedPaths = new();
     private readonly IReadOnlyList<Func<FullscreenGameCandidate?>> _candidateProbes;
     private readonly IDisposable? _ownedProbe;
+    private readonly Func<FullscreenGameCandidate, bool> _isRunning;
     private readonly bool _probeWorksHere;
     private KnownTargetSet _knownTargets;
     private FullscreenGameCandidate? _activeCandidate;
@@ -42,14 +43,15 @@ public sealed class FullscreenGameDetector : PollingGameDetector
         var libraryProcesses = LinuxGameProcessProbe.ForThisMachine(installRoots);
         var activeWindow = X11ActiveWindowProbe.ForThisMachine();
         return new(knownTargets, [libraryProcesses.Probe, activeWindow.Probe],
-            pollInterval ?? TimeSpan.FromSeconds(2), activeWindow);
+            pollInterval ?? TimeSpan.FromSeconds(2), activeWindow, IsProcessRunning);
     }
 
     internal FullscreenGameDetector(
         IEnumerable<GameDetectionTarget> knownTargets,
         Func<FullscreenGameCandidate?> candidateProbe,
-        TimeSpan? pollInterval = null)
-        : this(knownTargets, [candidateProbe], pollInterval, ownedProbe: null)
+        TimeSpan? pollInterval = null,
+        Func<FullscreenGameCandidate, bool>? isRunning = null)
+        : this(knownTargets, [candidateProbe], pollInterval, ownedProbe: null, isRunning)
     {
     }
 
@@ -57,7 +59,8 @@ public sealed class FullscreenGameDetector : PollingGameDetector
         IEnumerable<GameDetectionTarget> knownTargets,
         IReadOnlyList<Func<FullscreenGameCandidate?>> candidateProbesInPreferenceOrder,
         TimeSpan? pollInterval,
-        IDisposable? ownedProbe)
+        IDisposable? ownedProbe,
+        Func<FullscreenGameCandidate, bool>? isRunning = null)
         : base(pollInterval ?? TimeSpan.FromSeconds(1), "Tript fullscreen detector callbacks")
     {
         ArgumentNullException.ThrowIfNull(candidateProbesInPreferenceOrder);
@@ -66,6 +69,7 @@ public sealed class FullscreenGameDetector : PollingGameDetector
         _knownTargets = CreateKnownTargetSet(knownTargets);
         _candidateProbes = [.. candidateProbesInPreferenceOrder];
         _ownedProbe = ownedProbe;
+        _isRunning = isRunning ?? IsProcessRunning;
         _probeWorksHere = true;
     }
 
@@ -91,14 +95,18 @@ public sealed class FullscreenGameDetector : PollingGameDetector
     {
         long targetVersion;
         KnownTargetSet knownTargets;
+        FullscreenGameCandidate? active;
         lock (Gate)
         {
             if (!TryReadTargetVersionLocked(out targetVersion))
                 return;
             knownTargets = _knownTargets;
+            active = _activeCandidate;
         }
 
         var probed = FirstNewCandidate(knownTargets);
+        // A prompt must survive the user switching away from the game to answer it.
+        var keepActive = probed is null && active is not null && !IsKnown(active, knownTargets) && _isRunning(active);
         FullscreenGameCandidate? cleared = null;
         FullscreenGameCandidate? found = null;
 
@@ -108,6 +116,13 @@ public sealed class FullscreenGameDetector : PollingGameDetector
                 return;
 
             if (_activeCandidate is not null && SameCandidate(_activeCandidate, probed))
+            {
+                _pendingCandidate = null;
+                _pendingPolls = 0;
+                return;
+            }
+
+            if (keepActive && ReferenceEquals(_activeCandidate, active))
             {
                 _pendingCandidate = null;
                 _pendingPolls = 0;
@@ -240,6 +255,27 @@ public sealed class FullscreenGameDetector : PollingGameDetector
             or NotSupportedException)
         {
             return null;
+        }
+    }
+
+    private static bool IsProcessRunning(FullscreenGameCandidate candidate)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(candidate.ProcessId);
+            if (process.HasExited)
+                return false;
+            return candidate.ProcessStartTime is not { } started
+                || new DateTimeOffset(process.StartTime.ToUniversalTime()) == started;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
+            or NotSupportedException)
+        {
+            return false;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return true;
         }
     }
 

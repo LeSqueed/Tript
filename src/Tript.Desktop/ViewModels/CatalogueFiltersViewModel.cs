@@ -141,60 +141,25 @@ internal abstract partial class CatalogueFiltersViewModel : ViewModelBase
     public void GoToPage(int page) => SetQuery(_query with { Page = page });
 }
 
-// Thumbnails for cards, kept across rebuilds so filtering does not reload them.
+// Thumbnails for cards (and their preview tiles), kept across rebuilds so filtering does not reload them.
 internal sealed class CardThumbnails(ThumbnailLoader loader)
 {
-    private readonly Dictionary<string, Bitmap> _cache = new(StringComparer.Ordinal);
-    private CancellationTokenSource _loads = new();
+    private readonly ThumbnailCache<Bitmap> _cache = new((path, width, token) => loader(path, width, token));
 
-    public void Reset()
-    {
-        _loads.Cancel();
-        _loads.Dispose();
-        _loads = new CancellationTokenSource();
-    }
+    public void Reset() => _cache.Reset();
 
     public void Load(ContentCardViewModel card)
     {
         if (card.ShowThumbnail)
-            Load(card.Item.FilePath, bitmap => card.Thumbnail = bitmap);
+            _cache.Load(card.Item.FilePath, ThumbnailWidths.Card, bitmap => card.Thumbnail = bitmap);
         foreach (var preview in card.Previews)
-            Load(preview.FilePath, bitmap => preview.Thumbnail = bitmap);
+            _cache.Load(preview.FilePath, ThumbnailWidths.Tile, bitmap => preview.Thumbnail = bitmap);
     }
 
-    public void Load(string wirePath, Action<Bitmap> apply)
-    {
-        if (_cache.TryGetValue(wirePath, out var cached))
-        {
-            apply(cached);
-            return;
-        }
-        _ = LoadAsync(wirePath, apply, _loads.Token);
-    }
+    // Drop the bitmaps no card shows any more.
+    public void Keep(IEnumerable<ContentCardViewModel> cards) => _cache.Keep(Keys(cards));
 
-    // Drop bitmaps no card shows any more.
-    public void Keep(IEnumerable<string> paths)
-    {
-        var keep = paths.ToHashSet(StringComparer.Ordinal);
-        foreach (var stale in _cache.Keys.Where(path => !keep.Contains(path)).ToList())
-            _cache.Remove(stale);
-    }
-
-    public static IEnumerable<string> Paths(IEnumerable<ContentCardViewModel> cards) =>
-        cards.SelectMany(card => card.Previews.Select(preview => preview.FilePath).Prepend(card.Item.FilePath));
-
-    private async Task LoadAsync(string wirePath, Action<Bitmap> apply, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var bitmap = await loader(wirePath, cancellationToken);
-            if (bitmap is null || cancellationToken.IsCancellationRequested)
-                return;
-            _cache[wirePath] = bitmap;
-            apply(bitmap);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
+    private static IEnumerable<(string Path, int Width)> Keys(IEnumerable<ContentCardViewModel> cards) =>
+        cards.SelectMany(card => card.Previews.Select(preview => (preview.FilePath, ThumbnailWidths.Tile))
+            .Prepend((card.Item.FilePath, ThumbnailWidths.Card)));
 }

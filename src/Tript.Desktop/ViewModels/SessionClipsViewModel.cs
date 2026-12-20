@@ -93,7 +93,7 @@ internal sealed partial class SessionClipsViewModel : ViewModelBase, IDisposable
         var actions = new CardActions(item => _open(item, ordered), _delete, _toggleFavorite);
         foreach (var clip in ordered)
             Cards.Add(new ContentCardViewModel(clip, actions));
-        _thumbnails.Keep(CardThumbnails.Paths(Cards));
+        _thumbnails.Keep(Cards);
         foreach (var card in Cards)
             _thumbnails.Load(card);
         OnPropertyChanged(string.Empty);

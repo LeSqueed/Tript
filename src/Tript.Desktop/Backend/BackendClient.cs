@@ -10,8 +10,6 @@ namespace Tript.Desktop.Backend;
 
 internal sealed class BackendClient(BackendHost host) : IBackendClient
 {
-    private const int ThumbnailDecodeWidth = 640;
-
     public event Action<string, JsonElement>? Received
     {
         add => host.Bridge.Received += value;
@@ -22,7 +20,7 @@ internal sealed class BackendClient(BackendHost host) : IBackendClient
 
     public string? ResolveRecording(string wirePath) => host.ResolveRecording(wirePath);
 
-    public async Task<Bitmap?> LoadThumbnailAsync(string wirePath, CancellationToken cancellationToken)
+    public async Task<Bitmap?> LoadThumbnailAsync(string wirePath, int decodeWidth, CancellationToken cancellationToken)
     {
         var video = host.ResolveRecording(wirePath);
         if (video is null || !File.Exists(video))
@@ -37,7 +35,7 @@ internal sealed class BackendClient(BackendHost host) : IBackendClient
             return await Task.Run(() =>
             {
                 using var stream = File.OpenRead(cached);
-                return Bitmap.DecodeToWidth(stream, ThumbnailDecodeWidth);
+                return Bitmap.DecodeToWidth(stream, decodeWidth);
             }, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException

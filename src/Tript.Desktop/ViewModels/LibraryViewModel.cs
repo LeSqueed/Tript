@@ -12,8 +12,8 @@ using Tript.Desktop.Library;
 
 namespace Tript.Desktop.ViewModels;
 
-// Loads a card's thumbnail; null when there is none (yet).
-internal delegate Task<Bitmap?> ThumbnailLoader(string wirePath, CancellationToken cancellationToken);
+// Loads a thumbnail decoded to decodeWidth pixels; null when there is none (yet).
+internal delegate Task<Bitmap?> ThumbnailLoader(string wirePath, int decodeWidth, CancellationToken cancellationToken);
 
 internal enum LibraryContentState
 {
@@ -403,7 +403,7 @@ internal sealed partial class LibraryViewModel : CatalogueFiltersViewModel
         Replace(Latest, latest);
         Replace(Grid, grid);
         var cards = recent.Concat(latest).Concat(grid).ToList();
-        _thumbnails.Keep(CardThumbnails.Paths(cards));
+        _thumbnails.Keep(cards);
         foreach (var card in cards)
             _thumbnails.Load(card);
 

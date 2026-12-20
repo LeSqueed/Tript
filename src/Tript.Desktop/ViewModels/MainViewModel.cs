@@ -23,7 +23,7 @@ internal interface IBackendClient
 
     void Send(string method, object? parameters = null);
 
-    Task<Avalonia.Media.Imaging.Bitmap?> LoadThumbnailAsync(string wirePath, CancellationToken cancellationToken);
+    Task<Avalonia.Media.Imaging.Bitmap?> LoadThumbnailAsync(string wirePath, int decodeWidth, CancellationToken cancellationToken);
 
     string? ResolveRecording(string wirePath);
 }

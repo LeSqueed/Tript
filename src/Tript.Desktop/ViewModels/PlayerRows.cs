@@ -17,7 +17,8 @@ internal enum PlayerPanelTab
 // One row of the playlist panel (PlaylistPanel.tsx).
 internal sealed partial class PlaylistEntryViewModel(ContentItem item, int index, ThumbnailLoader thumbnails) : ObservableObject
 {
-    private bool _loading;
+    private bool _requested;
+    private int _generation;
 
     [ObservableProperty]
     private bool _isCurrent;
@@ -40,16 +41,34 @@ internal sealed partial class PlaylistEntryViewModel(ContentItem item, int index
     // Called when the row is realised, so a long playlist only decodes what is on screen.
     public async void EnsureThumbnail()
     {
-        if (_loading || Thumbnail is not null)
+        if (_requested)
             return;
-        _loading = true;
+        _requested = true;
+        var generation = _generation;
+        Bitmap? bitmap;
         try
         {
-            Thumbnail = await thumbnails(Item.FilePath, CancellationToken.None);
+            bitmap = await thumbnails(Item.FilePath, ThumbnailWidths.Tile, CancellationToken.None);
         }
         catch (OperationCanceledException)
         {
+            return;
         }
+        if (generation != _generation)
+            bitmap?.Dispose();
+        else
+            Thumbnail = bitmap;
+    }
+
+    // Called when the row is virtualised away: scrolling a long playlist would otherwise keep every
+    // thumbnail it ever showed.
+    public void ReleaseThumbnail()
+    {
+        _generation++;
+        _requested = false;
+        var bitmap = Thumbnail;
+        Thumbnail = null;
+        bitmap?.Dispose();
     }
 }
 

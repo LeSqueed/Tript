@@ -1180,6 +1180,7 @@ internal sealed class PlayerView : UserControl
         row.Children.Add(thumb);
         row.Children.Add(copy);
         row.AttachedToVisualTree += (_, _) => entry.EnsureThumbnail();
+        row.DetachedFromVisualTree += (_, _) => entry.ReleaseThumbnail();
         AutomationProperties.SetName(row, entry.AccessibleName);
         return row;
     });

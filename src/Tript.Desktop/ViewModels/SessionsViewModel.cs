@@ -173,7 +173,7 @@ internal sealed partial class SessionsViewModel : CatalogueFiltersViewModel
                 totals.TryGetValue(item.FilePath, out var total) ? total : null);
             Cards.Add(card);
         }
-        _thumbnails.Keep(CardThumbnails.Paths(Cards));
+        _thumbnails.Keep(Cards);
         foreach (var card in Cards)
             _thumbnails.Load(card);
         GameOptions = LibraryModel.GameOptions(LibraryModel.AvailableGames(_items), Query.Game);

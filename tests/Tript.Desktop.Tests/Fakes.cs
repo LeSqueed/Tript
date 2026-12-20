@@ -16,7 +16,7 @@ internal static class Fixtures
     public const double Day = 24 * Hour;
     public const long Gigabyte = 1024L * 1024 * 1024;
 
-    public static readonly ThumbnailLoader NoThumbnails = (_, _) => Task.FromResult<Bitmap?>(null);
+    public static readonly ThumbnailLoader NoThumbnails = (_, _, _) => Task.FromResult<Bitmap?>(null);
 
     public static ContentItem Item(string fileName, string contentType = "recording", string? filePath = null) => new()
     {
@@ -126,7 +126,7 @@ internal sealed class FakeBackend : IBackendClient
 
     public void Send(string method, object? parameters = null) => Sent.Add((method, parameters));
 
-    public Task<Bitmap?> LoadThumbnailAsync(string wirePath, CancellationToken cancellationToken) => Task.FromResult<Bitmap?>(null);
+    public Task<Bitmap?> LoadThumbnailAsync(string wirePath, int decodeWidth, CancellationToken cancellationToken) => Task.FromResult<Bitmap?>(null);
 
     public string? ResolveRecording(string wirePath) => $"rec:{wirePath}";
 

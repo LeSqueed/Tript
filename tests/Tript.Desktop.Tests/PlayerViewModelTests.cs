@@ -865,7 +865,7 @@ public sealed class PlayerViewModelTests
     {
         public HostPreferences Preferences { get; } = new();
 
-        public ThumbnailLoader Thumbnails { get; } = (_, _) => Task.FromResult<Bitmap?>(null);
+        public ThumbnailLoader Thumbnails { get; } = (_, _, _) => Task.FromResult<Bitmap?>(null);
 
         public List<(string Method, object? Parameters)> Sent { get; } = [];
 

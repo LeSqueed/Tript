@@ -9,8 +9,8 @@ using static Tript.Desktop.Tests.TestData;
 namespace Tript.Desktop.Tests.Toasts;
 
 // toasts/ErrorToasts, WarningToasts, GameAddedToasts, GameCandidateToasts, UpdateToasts and
-// StorageToasts. ConnectionToasts and DisplayFallbackToasts have no native counterpart: the native
-// shell has no socket to lose and does not surface the display fallback yet.
+// StorageToasts. ConnectionToasts has no native counterpart: the native shell has no socket to lose.
+// DisplayFallbackToasts is in Settings/DisplayFallbackToastsTests.
 public sealed class AppToastsTests
 {
     private readonly ManualTimers _timers = new();

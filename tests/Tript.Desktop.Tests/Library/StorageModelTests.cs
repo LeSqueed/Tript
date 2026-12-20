@@ -8,7 +8,7 @@ using static Tript.Desktop.Tests.Fixtures;
 namespace Tript.Desktop.Tests.Library;
 
 // storageModel.test.ts: the parts the library and the toasts use. The storage report, segments and
-// gigabyte conversions belong to the settings page, which is not ported yet.
+// gigabyte conversions the settings page uses are in Settings/StorageReportTests.
 public sealed class StorageModelTests
 {
     [Fact]

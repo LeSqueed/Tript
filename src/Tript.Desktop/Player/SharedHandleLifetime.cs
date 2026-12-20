@@ -3,42 +3,56 @@
 
 namespace Tript.Desktop.Player;
 
-// Owns the NT handle a ring texture is shared through. The compositor opens that handle on its own
-// thread some time after ImportImage returns, so closing it on release, before the import ran,
-// made the open fail (OpenSharedResource1, E_INVALIDARG) in an unobserved task. Once the import has
-// settled the compositor holds its own reference, so the handle is closed then, and only once.
+// Owns the NT handle a ring texture is shared through. The compositor opens it on its own thread,
+// some time after the texture was made, and the texture may be released before that. Closing the
+// handle first made the open fail (OpenSharedResource1, E_INVALIDARG), so the open and the release
+// are serialised: a released handle is never opened, and an opened one is closed right after,
+// because the import then holds its own reference to the texture.
 internal sealed class SharedHandleLifetime(nint handle, Action<nint> close)
 {
-    private Task? _import;
-    private int _closed;
+    private readonly object _gate = new();
+    private bool _closed;
 
     public nint Handle { get; } = handle;
 
-    public bool IsClosed => Volatile.Read(ref _closed) == 1;
-
-    // Called with the import's ImportCompleted task. Its fault is observed here and reported, so it
-    // never reaches the unobserved-task handler.
-    public void Imported(Task import, Action<Exception>? failed = null)
+    public bool IsClosed
     {
-        _import = import;
-        import.ContinueWith(task =>
+        get
         {
-            if (task.Exception is { } exception)
-                failed?.Invoke(exception.GetBaseException());
-            Close();
-        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            lock (_gate)
+                return _closed;
+        }
     }
 
-    // The texture is no longer wanted. Without an import the handle goes now; with one, when it settles.
+    // Runs import with the handle unless it was released already; false when it was. The handle is
+    // closed afterwards, also when import throws.
+    public bool TryImport(Action<nint> import)
+    {
+        lock (_gate)
+        {
+            if (_closed)
+                return false;
+            _closed = true;
+            try
+            {
+                import(Handle);
+            }
+            finally
+            {
+                close(Handle);
+            }
+            return true;
+        }
+    }
+
     public void Release()
     {
-        if (_import is null || _import.IsCompleted)
-            Close();
-    }
-
-    private void Close()
-    {
-        if (Interlocked.Exchange(ref _closed, 1) == 0)
-            close(Handle);
+        lock (_gate)
+        {
+            if (_closed)
+                return;
+            _closed = true;
+        }
+        close(Handle);
     }
 }

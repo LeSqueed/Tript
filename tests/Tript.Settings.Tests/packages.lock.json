@@ -99,7 +99,7 @@
       "tript.settings": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.testsupport": {
@@ -209,7 +209,7 @@
       "tript.settings": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.testsupport": {

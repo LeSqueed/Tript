@@ -47,13 +47,13 @@
         "type": "Project",
         "dependencies": {
           "Serilog": "[4.4.0, )",
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Detection": "[1.2.5, )",
-          "Tript.GameDiscovery": "[1.2.5, )",
-          "Tript.Media": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )",
-          "Tript.Recorder": "[1.2.5, )",
-          "Tript.Settings": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Detection": "[1.3.0, )",
+          "Tript.GameDiscovery": "[1.3.0, )",
+          "Tript.Media": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )",
+          "Tript.Recorder": "[1.3.0, )",
+          "Tript.Settings": "[1.3.0, )"
         }
       },
       "tript.core": {
@@ -64,41 +64,41 @@
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.28.0, )",
           "Serilog": "[4.4.0, )",
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )"
         }
       },
       "tript.gamediscovery": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.media": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.obs": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.recorder": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Detection": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )",
-          "Tript.Settings": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Detection": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )",
+          "Tript.Settings": "[1.3.0, )"
         }
       },
       "tript.settings": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       }
     },
@@ -189,13 +189,13 @@
         "type": "Project",
         "dependencies": {
           "Serilog": "[4.4.0, )",
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Detection": "[1.2.5, )",
-          "Tript.GameDiscovery": "[1.2.5, )",
-          "Tript.Media": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )",
-          "Tript.Recorder": "[1.2.5, )",
-          "Tript.Settings": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Detection": "[1.3.0, )",
+          "Tript.GameDiscovery": "[1.3.0, )",
+          "Tript.Media": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )",
+          "Tript.Recorder": "[1.3.0, )",
+          "Tript.Settings": "[1.3.0, )"
         }
       },
       "tript.core": {
@@ -206,41 +206,41 @@
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.28.0, )",
           "Serilog": "[4.4.0, )",
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )"
         }
       },
       "tript.gamediscovery": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.media": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.obs": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       },
       "tript.recorder": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )",
-          "Tript.Detection": "[1.2.5, )",
-          "Tript.Obs": "[1.2.5, )",
-          "Tript.Settings": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )",
+          "Tript.Detection": "[1.3.0, )",
+          "Tript.Obs": "[1.3.0, )",
+          "Tript.Settings": "[1.3.0, )"
         }
       },
       "tript.settings": {
         "type": "Project",
         "dependencies": {
-          "Tript.Core": "[1.2.5, )"
+          "Tript.Core": "[1.3.0, )"
         }
       }
     },

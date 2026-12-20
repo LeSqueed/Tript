@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
 
 namespace Tript.Desktop.Player.Mpv;
 
@@ -16,6 +17,9 @@ internal sealed unsafe class MpvPlayer : IDisposable
     private const ulong PauseId = 3;
     private const ulong EofId = 4;
     private const ulong HwdecId = 5;
+    private const ulong TrackListId = 8;
+    private const ulong AidId = 9;
+    private const ulong CurrentAudioId = 10;
 #if TRIPT_TRAINING
     private const ulong WidthId = 6;
     private const ulong HeightId = 7;
@@ -54,6 +58,9 @@ internal sealed unsafe class MpvPlayer : IDisposable
         Observe(PauseId, "pause", MpvFormat.Flag);
         Observe(EofId, "eof-reached", MpvFormat.Flag);
         Observe(HwdecId, "hwdec-current", MpvFormat.String);
+        Observe(TrackListId, "track-list", MpvFormat.Node);
+        Observe(AidId, "aid", MpvFormat.String);
+        Observe(CurrentAudioId, "current-tracks/audio", MpvFormat.Node);
 #if TRIPT_TRAINING
         // The source frame size, for the player's "Label frame" capture (video.videoWidth/Height).
         Observe(WidthId, "width", MpvFormat.Int64);
@@ -73,6 +80,14 @@ internal sealed unsafe class MpvPlayer : IDisposable
     public event Action<bool>? PausedChanged;
     public event Action<bool>? EndReachedChanged;
     public event Action<string>? HardwareDecoderChanged;
+
+    // The track list and the path it belongs to (read when the change arrives, so a list that
+    // outlived its file can be told apart from the next file's).
+    public event Action<string?, JsonNode?>? TracksChanged;
+
+    public event Action<string>? AudioIdChanged;
+
+    public event Action<string>? CurrentAudioChanged;
 #if TRIPT_TRAINING
 
     public event Action<int, int>? VideoSizeChanged;
@@ -92,6 +107,21 @@ internal sealed unsafe class MpvPlayer : IDisposable
         var result = LibMpv.mpv_set_property_string(Handle, name, value);
         if (result < 0)
             Log?.Invoke($"property {name} failed: {LibMpv.ErrorString(result)}");
+    }
+
+    public string? GetString(string name)
+    {
+        var value = LibMpv.mpv_get_property_string(Handle, name);
+        if (value == nint.Zero)
+            return null;
+        try
+        {
+            return Marshal.PtrToStringUTF8(value);
+        }
+        finally
+        {
+            LibMpv.mpv_free(value);
+        }
     }
 
     public void SeekRelative(double seconds) =>
@@ -182,6 +212,53 @@ internal sealed unsafe class MpvPlayer : IDisposable
             case HwdecId:
                 HardwareDecoderChanged?.Invoke(Marshal.PtrToStringUTF8(*(nint*)property->Data) ?? "");
                 break;
+            case TrackListId when property->Format == MpvFormat.Node:
+                TracksChanged?.Invoke(GetString("path"), ToJson((MpvNode*)property->Data));
+                break;
+            case AidId when property->Format == MpvFormat.String:
+                AudioIdChanged?.Invoke(Marshal.PtrToStringUTF8(*(nint*)property->Data) ?? "");
+                break;
+            case CurrentAudioId when property->Format == MpvFormat.Node:
+                CurrentAudioChanged?.Invoke(ToJson((MpvNode*)property->Data)?.ToJsonString() ?? "none");
+                break;
+        }
+    }
+
+    // mpv owns the node and frees it after the event, so it is copied out here.
+    internal static JsonNode? ToJson(MpvNode* node)
+    {
+        switch (node->Format)
+        {
+            case MpvFormat.String:
+            case MpvFormat.OsdString:
+                return JsonValue.Create(Marshal.PtrToStringUTF8(node->Value));
+            case MpvFormat.Flag:
+                return JsonValue.Create((int)node->Value != 0);
+            case MpvFormat.Int64:
+                return JsonValue.Create((long)node->Value);
+            case MpvFormat.Double:
+                return JsonValue.Create(BitConverter.Int64BitsToDouble(node->Value));
+            case MpvFormat.NodeArray:
+            {
+                var list = (MpvNodeList*)node->Value;
+                var array = new JsonArray();
+                for (var i = 0; i < list->Count; i++)
+                    array.Add(ToJson(&list->Values[i]));
+                return array;
+            }
+            case MpvFormat.NodeMap:
+            {
+                var list = (MpvNodeList*)node->Value;
+                var map = new JsonObject();
+                for (var i = 0; i < list->Count; i++)
+                {
+                    if (Marshal.PtrToStringUTF8(list->Keys[i]) is { } key)
+                        map[key] = ToJson(&list->Values[i]);
+                }
+                return map;
+            }
+            default:
+                return null;
         }
     }
 

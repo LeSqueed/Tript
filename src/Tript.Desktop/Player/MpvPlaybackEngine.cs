@@ -14,6 +14,8 @@ internal sealed class MpvPlaybackEngine : IPlaybackEngine
     private readonly RegionLooper _looper = new();
     private volatile bool _paused = true;
     private volatile bool _ended;
+    private bool _audioChosen;
+    private bool _mixing;
 
     public MpvPlaybackEngine(MpvPlayer player)
     {
@@ -27,6 +29,10 @@ internal sealed class MpvPlaybackEngine : IPlaybackEngine
     {
         _looper.Reset();
         _ended = false;
+        // lavfi-complex and aid outlive the file, and a graph naming tracks the next file lacks
+        // would fail its load.
+        if (_mixing || _audioChosen)
+            SelectAudio(null, null);
         _player.SetProperty("pause", play ? "no" : "yes");
         _player.Load(path);
     }
@@ -56,6 +62,24 @@ internal sealed class MpvPlaybackEngine : IPlaybackEngine
 
     public void SetLoop(IReadOnlyList<TimelineRegion> regions, string? selectedRegionId) =>
         _looper.SetRegions(regions, selectedRegionId);
+
+    public void SelectAudio(int? trackId, string? mixGraph)
+    {
+        if (mixGraph is not null)
+        {
+            _player.SetProperty("lavfi-complex", mixGraph);
+            _mixing = true;
+            _audioChosen = true;
+            return;
+        }
+        if (_mixing)
+        {
+            _player.SetProperty("lavfi-complex", "");
+            _mixing = false;
+        }
+        _player.SetProperty("aid", trackId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "auto");
+        _audioChosen = trackId is not null;
+    }
 
     private void OnPosition(double position)
     {

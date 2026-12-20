@@ -77,6 +77,11 @@ internal sealed class PlayerView : UserControl
     private readonly Button _delete;
     private readonly TextBlock _time = new() { FontFamily = Mono, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0), Foreground = Brush.Parse("#b4b1b0") };
     private readonly ComboBox _speed = new() { Width = 96, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _audio = new() { Classes = { "small" }, MinHeight = 32, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly TextBlock _audioLabel = new() { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 150, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _audioBadgeText = new() { FontSize = 9, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#111216"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly MenuFlyout _audioMenu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
+    private IReadOnlyList<AudioChoice> _audioItems = [];
     private readonly Button _mute;
     private readonly Path _volumeWaves = StrokeGlyph("IconVolume");
     private readonly Slider _volume = new() { Minimum = 0, Maximum = 1, Width = 84, VerticalAlignment = VerticalAlignment.Center };
@@ -188,6 +193,16 @@ internal sealed class PlayerView : UserControl
         _player.DurationChanged += duration => Dispatcher.UIThread.Post(() => _vm.OnDuration(duration));
         _player.PausedChanged += paused => Dispatcher.UIThread.Post(() => _vm.OnPaused(paused));
         _player.PositionChanged += OnPlayerPosition;
+        _player.TracksChanged += (path, list) =>
+        {
+            var tracks = AudioTrackModel.Parse(list);
+            Dispatcher.UIThread.Post(() => _vm.OnAudioTracks(path, tracks));
+        };
+        var player = _player;
+        player.AudioIdChanged += aid => Log.Debug("Tript.Desktop player audio: aid {Aid}, lavfi-complex {Graph}, decoder {Decoder}",
+            aid, player.GetString("lavfi-complex"), player.GetString("hwdec-current"));
+        player.CurrentAudioChanged += track => Log.Debug("Tript.Desktop player audio: current-tracks/audio {Track}, lavfi-complex {Graph}, decoder {Decoder}",
+            track, player.GetString("lavfi-complex"), player.GetString("hwdec-current"));
 #if TRIPT_TRAINING
         _player.VideoSizeChanged += (width, height) => Dispatcher.UIThread.Post(() => _vm.Training.OnVideoSize(width, height));
 #endif
@@ -290,7 +305,7 @@ internal sealed class PlayerView : UserControl
         foreach (var control in new Control[] { _previous, _playPause, _next, _position, _favorite, _delete, _time })
             primary.Children.Add(control);
         var secondary = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        foreach (var control in new Control[] { _speed, _mute, _volume, _fullscreen })
+        foreach (var control in new Control[] { _audio, _speed, _mute, _volume, _fullscreen })
             secondary.Children.Add(control);
         var transport = new DockPanel();
         DockPanel.SetDock(secondary, Dock.Right);
@@ -396,6 +411,32 @@ internal sealed class PlayerView : UserControl
                 _vm.SetPlaybackRate(rate);
         };
         ToolTip.SetTip(_speed, "Playback speed");
+        // A waveform with the track number on it, beside the label: the volume control next to it
+        // is a speaker, so the two do not read alike.
+        var badge = new Border
+        {
+            Background = TimelinePaint.Accent,
+            CornerRadius = new CornerRadius(6),
+            MinWidth = 13,
+            Height = 13,
+            Padding = new Thickness(3, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, -2, -3),
+            Child = _audioBadgeText,
+        };
+        var waveform = Glyph(StrokeGlyph("IconAudioTracks"), 18);
+        waveform.HorizontalAlignment = HorizontalAlignment.Left;
+        waveform.VerticalAlignment = VerticalAlignment.Top;
+        var icon = new Panel { Width = 22, Height = 20, Children = { waveform, badge } };
+        _audio.Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { icon, _audioLabel, Glyph(StrokeGlyph("IconChevronDown"), 14) },
+        };
+        _audio.Flyout = _audioMenu;
+        ToolTip.SetTip(_audio, "Audio track (A)");
         _volume.PropertyChanged += (_, e) =>
         {
             if (e.Property == RangeBase.ValueProperty && !_updating)
@@ -555,6 +596,7 @@ internal sealed class PlayerView : UserControl
             _favorite.Classes.Set("active", vm.Favorite);
             ToolTip.SetTip(_favorite, $"{(vm.Favorite ? "Remove from" : "Add to")} favorites (F)");
             _speed.SelectedIndex = PlayerViewModel.PlaybackRates.ToList().IndexOf(vm.PlaybackRate);
+            UpdateAudioPicker();
             _volumeWaves.Data = Geometry(vm.Muted ? "IconVolumeOff" : "IconVolume");
             ToolTip.SetTip(_mute, vm.Muted ? "Unmute" : "Mute");
             _volume.Value = vm.Muted ? 0 : vm.Volume;
@@ -595,6 +637,36 @@ internal sealed class PlayerView : UserControl
         {
             _updating = false;
         }
+    }
+
+    private void UpdateAudioPicker()
+    {
+        _audio.IsVisible = _vm.ShowAudioPicker;
+        if (!ReferenceEquals(_audioItems, _vm.AudioChoices))
+        {
+            _audioItems = _vm.AudioChoices;
+            _audioMenu.Items.Clear();
+            _audioMenu.Items.Add(new MenuItem { Header = "Audio track", IsEnabled = false, Classes = { "menu-heading" } });
+            _audioMenu.Items.Add(new Separator());
+            foreach (var choice in _audioItems)
+            {
+                var item = new MenuItem { Header = choice.Label, Tag = choice.Key, ToggleType = MenuItemToggleType.CheckBox };
+                var key = choice.Key;
+                item.Click += (_, _) =>
+                {
+                    _vm.SelectAudio(key);
+                    UpdateAudioPicker();
+                };
+                _audioMenu.Items.Add(item);
+            }
+        }
+        var index = _audioItems.ToList().FindIndex(choice => choice.Key == _vm.SelectedAudioKey);
+        foreach (var item in _audioMenu.Items.OfType<MenuItem>().Where(item => item.Tag is string))
+            item.IsChecked = (string)item.Tag! == _vm.SelectedAudioKey;
+        var selected = index >= 0 ? _audioItems[index] : null;
+        _audioLabel.Text = selected?.Label ?? "Audio";
+        _audioBadgeText.Text = selected is null ? "" : selected.IsMixed ? "All" : (index + 1).ToString(CultureInfo.InvariantCulture);
+        AutomationProperties.SetName(_audio, selected is null ? "Audio track" : $"Audio track: {selected.Label}");
     }
 
     private void UpdatePosition()
@@ -1070,7 +1142,7 @@ internal sealed class PlayerView : UserControl
             return;
 #endif
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        if (focused is TextBox || focused is ComboBox { IsDropDownOpen: true })
+        if (focused is TextBox || focused is ComboBox { IsDropDownOpen: true } || _audioMenu.IsOpen)
             return;
         Focus();
     }

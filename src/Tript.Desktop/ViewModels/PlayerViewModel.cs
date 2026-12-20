@@ -75,6 +75,9 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private TimelineRegion? _loopBounds;
     private double _loopDuration;
     private bool _loopReconciling;
+    private IReadOnlyList<AudioTrack> _audioTracks = [];
+    private AudioPreference? _audioPreference;
+    private bool _audioPending = true;
 
     [ObservableProperty]
     private ContentItem _item;
@@ -132,6 +135,12 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private string? _status;
+
+    [ObservableProperty]
+    private IReadOnlyList<AudioChoice> _audioChoices = [];
+
+    [ObservableProperty]
+    private string? _selectedAudioKey;
 
     public PlayerViewModel(IPlayerHost host, ContentItem item, IReadOnlyList<ContentItem> navigation,
         IReadOnlyList<ContentItem>? allItems = null, Func<IReadOnlyList<ContentItem>, List<ContentItem>>? rebuild = null)
@@ -278,6 +287,8 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
 
     public bool HasRegions => Dialog.Regions.Count > 0;
 
+    public bool ShowAudioPicker => AudioChoices.Count > 0;
+
     public bool ClipInFlight => Dialog.InFlight;
 
     public string CreateClipsLabel => ClipInFlight ? "Creating clips…" : "Create clips";
@@ -337,6 +348,45 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         Playing = !paused;
         if (!paused)
             HasStartedPlayback = true;
+    }
+
+    // mpv's track list for path (UI thread). The first list for a newly loaded item carries the
+    // viewer's earlier pick over when the item has a matching track; later lists only refresh labels.
+    public void OnAudioTracks(string? path, IReadOnlyList<AudioTrack> tracks)
+    {
+        if (LocalPath is null || path is null || !string.Equals(path, LocalPath, StringComparison.OrdinalIgnoreCase))
+            return;
+        _audioTracks = tracks;
+        var choices = AudioTrackModel.Choices(tracks, RecordedAudioLayout());
+        if (!choices.SequenceEqual(AudioChoices))
+            AudioChoices = choices;
+        if (tracks.Count == 0)
+            return;
+        if (_audioPending)
+        {
+            _audioPending = false;
+            if (AudioTrackModel.Carry(_audioPreference, choices) is { } carried)
+            {
+                ApplyAudio(carried);
+                return;
+            }
+        }
+        if (SelectedAudioKey is null || choices.All(choice => choice.Key != SelectedAudioKey))
+            SelectedAudioKey = AudioTrackModel.DefaultKey(tracks);
+    }
+
+    public void SelectAudio(string? key)
+    {
+        if (key is null || key == SelectedAudioKey || AudioChoices.FirstOrDefault(choice => choice.Key == key) is not { } choice)
+            return;
+        _audioPreference = AudioTrackModel.PreferenceFor(choice);
+        ApplyAudio(choice);
+    }
+
+    public void CycleAudio()
+    {
+        if (AudioTrackModel.Next(AudioChoices, SelectedAudioKey) is { } next)
+            SelectAudio(next.Key);
     }
 
     // ---- Content updates ----
@@ -736,6 +786,9 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
             case PlayerShortcut.SeekForward:
                 SeekBy(PlayerShortcuts.SeekStepSeconds);
                 break;
+            case PlayerShortcut.CycleAudio:
+                CycleAudio();
+                break;
         }
     }
 
@@ -777,6 +830,8 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     partial void OnPanelTabChanged(PlayerPanelTab value) => OnPropertyChanged(nameof(ActiveTab));
 
     partial void OnIsFullscreenChanged(bool value) => OnPropertyChanged(nameof(HasSidePanel));
+
+    partial void OnAudioChoicesChanged(IReadOnlyList<AudioChoice> value) => OnPropertyChanged(nameof(ShowAudioPicker));
 
     partial void OnSdrJobIdChanged(string? value)
     {
@@ -842,6 +897,10 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         Dialog.AttachSession(Item);
         Dialog.Duration = ClipDuration;
         ApplyItemAudioTracks();
+        _audioTracks = [];
+        _audioPending = true;
+        AudioChoices = [];
+        SelectedAudioKey = null;
         RebuildBookmarks();
         OnPropertyChanged(nameof(LocalPath));
         OnPropertyChanged(nameof(ShowStartOverlay));
@@ -859,6 +918,18 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         OnPaused(!play);
         ApplyVolume();
     }
+
+    private void ApplyAudio(AudioChoice choice)
+    {
+        SelectedAudioKey = choice.Key;
+        _engine?.SelectAudio(choice.TrackId, choice.IsMixed ? AudioTrackModel.MixGraph(_audioTracks) : null);
+    }
+
+    // What went on each track when the recording was made (recording metadata), if Tript kept it.
+    private List<AudioTrackLayout>? RecordedAudioLayout() =>
+        Item.AudioTracks is { Count: > 0 } tracks && tracks.All(track => track.Sources is not null)
+            ? [.. tracks.OrderBy(track => track.Index).Select(track => new AudioTrackLayout(track.Name, track.Sources!))]
+            : null;
 
     private void ApplyItemAudioTracks()
     {

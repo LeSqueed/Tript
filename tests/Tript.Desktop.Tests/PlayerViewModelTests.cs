@@ -641,6 +641,170 @@ public sealed class PlayerViewModelTests
         Assert.Equal(46, vm.CurrentTime);
     }
 
+    // ---- Audio tracks ----
+
+    [Fact]
+    public void ShowsTheAudioPickerOnlyForSeveralTracks()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        Assert.False(vm.ShowAudioPicker);
+        vm.OnAudioTracks("rec:sessions/a.mp4", [AudioTrackModelTests.Track(1, isDefault: true, selected: true)]);
+        Assert.False(vm.ShowAudioPicker);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        Assert.True(vm.ShowAudioPicker);
+        Assert.Equal(["Track 1 · stereo", "Track 2 · stereo", "Track 3 · stereo", "All tracks (mixed)"],
+            vm.AudioChoices.Select(choice => choice.Label));
+        Assert.Equal("aid1", vm.SelectedAudioKey);
+        Assert.Empty(_engine.Audio);
+    }
+
+    [Fact]
+    public void ParsesMpvsTrackListIntoTheChoices()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4",
+            AudioTrackModel.Parse(System.Text.Json.Nodes.JsonNode.Parse(AudioTrackModelTests.TriptRecording)));
+        Assert.Equal(["aid1", "aid2", "aid3", "mixed"], vm.AudioChoices.Select(choice => choice.Key));
+        Assert.Equal("aid1", vm.SelectedAudioKey);
+    }
+
+    [Fact]
+    public void NeverNamesUntitledTracksFromAnythingButTheFile()
+    {
+        var item = Recording(1, "sessions/a.mp4");
+        item.AudioTracks = [new AudioTrackInfo { Index = 0, Name = "Game" }, new AudioTrackInfo { Index = 1, Name = "Discord + Mic" }];
+        _host.Preferences.ApplySettings(System.Text.Json.JsonDocument.Parse(
+            """{"settings":{"audio":{"tracks":[{"name":"Game"},{"name":"Mic"}]}}}""").RootElement);
+        var vm = Player(item);
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(2));
+        Assert.Equal(["Track 1 · stereo", "Track 2 · stereo", "All tracks (mixed)"], vm.AudioChoices.Select(choice => choice.Label));
+    }
+
+    [Fact]
+    public void TheRecordedLayoutDecidesWhetherToOfferTheMix()
+    {
+        var item = Recording(1, "sessions/a.mp4");
+        item.AudioTracks =
+        [
+            new AudioTrackInfo { Index = 0, Name = "All audio", Sources = ["Desktop Audio", "Microphone"] },
+            new AudioTrackInfo { Index = 1, Name = "Microphone", Sources = ["Microphone"] },
+        ];
+        var vm = Player(item);
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(2));
+        Assert.Equal(["aid1", "aid2"], vm.AudioChoices.Select(choice => choice.Key));
+    }
+
+    [Fact]
+    public void IgnoresATrackListForAnotherFile()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"), Three());
+        vm.Attach(_engine);
+        vm.Navigate(1);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(2));
+        vm.OnAudioTracks(null, Tracks(2));
+        Assert.False(vm.ShowAudioPicker);
+    }
+
+    [Fact]
+    public void PickingATrackOrTheMixDrivesTheEngine()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        vm.SelectAudio("aid2");
+        Assert.Equal("aid2", vm.SelectedAudioKey);
+        vm.SelectAudio("mixed");
+        vm.SelectAudio("mixed");
+        vm.SelectAudio("nope");
+        Assert.Equal([(2, null), (null, "[aid1][aid2][aid3]amix=inputs=3:normalize=0[ao]")], _engine.Audio);
+        // The track list mpv sends after the switch does not undo it.
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3, selected: 2));
+        Assert.Equal("mixed", vm.SelectedAudioKey);
+    }
+
+    [Fact]
+    public void TheAShortcutCyclesThroughTheChoices()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.Handle(PlayerShortcut.CycleAudio);
+        Assert.Empty(_engine.Audio);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(2));
+        vm.Handle(PlayerShortcut.CycleAudio);
+        vm.Handle(PlayerShortcut.CycleAudio);
+        vm.Handle(PlayerShortcut.CycleAudio);
+        Assert.Equal([(2, null), (null, "[aid1][aid2]amix=inputs=2:normalize=0[ao]"), (1, null)], _engine.Audio);
+    }
+
+    [Fact]
+    public void ThePickCarriesToTheNextItemWithAMatchingTrack()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"), Three());
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        vm.SelectAudio("aid3");
+        vm.Navigate(1);
+        Assert.Null(vm.SelectedAudioKey);
+        Assert.False(vm.ShowAudioPicker);
+        vm.OnAudioTracks("rec:sessions/b.mp4", Tracks(3));
+        Assert.Equal("aid3", vm.SelectedAudioKey);
+        Assert.Equal([(3, null), (3, null)], _engine.Audio);
+        // A later list for the same file is not a new item.
+        vm.OnAudioTracks("rec:sessions/b.mp4", Tracks(3, selected: 3));
+        Assert.Equal(2, _engine.Audio.Count);
+    }
+
+    [Fact]
+    public void WithoutAMatchingTrackTheNextItemPlaysItsDefault()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"), Three());
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        vm.SelectAudio("aid3");
+        vm.Navigate(1);
+        vm.OnAudioTracks("rec:sessions/b.mp4", Tracks(2));
+        Assert.Equal("aid1", vm.SelectedAudioKey);
+        Assert.Single(_engine.Audio);
+        // The pick is kept for an item further on that has the track again.
+        vm.Navigate(1);
+        vm.OnAudioTracks("rec:sessions/c.mp4", Tracks(3));
+        Assert.Equal("aid3", vm.SelectedAudioKey);
+    }
+
+    [Fact]
+    public void TheMixCarriesOverAndIsRebuiltForTheNextItem()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"), Three());
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        vm.SelectAudio("mixed");
+        vm.Navigate(1);
+        vm.OnAudioTracks("rec:sessions/b.mp4", []);
+        Assert.Single(_engine.Audio);
+        vm.OnAudioTracks("rec:sessions/b.mp4", Tracks(2));
+        Assert.Equal("mixed", vm.SelectedAudioKey);
+        Assert.Equal((null, "[aid1][aid2]amix=inputs=2:normalize=0[ao]"), _engine.Audio[^1]);
+    }
+
+    [Fact]
+    public void ATitledPickFollowsTheTitleToTheNextItem()
+    {
+        var first = Recording(1, "sessions/a.mp4");
+        var second = Recording(2, "sessions/b.mp4");
+        var vm = Player(first, [first, second]);
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", [AudioTrackModelTests.Track(1, title: "Game"), AudioTrackModelTests.Track(2, title: "Mic")]);
+        vm.SelectAudio("aid2");
+        vm.Navigate(1);
+        vm.OnAudioTracks("rec:sessions/b.mp4", [AudioTrackModelTests.Track(1, title: "Mic"), AudioTrackModelTests.Track(2, title: "Game")]);
+        Assert.Equal("aid1", vm.SelectedAudioKey);
+        Assert.Equal([(2, null), (1, null)], _engine.Audio);
+    }
+
     [Fact]
     public void DisposeLeavesFullscreen()
     {
@@ -667,6 +831,10 @@ public sealed class PlayerViewModelTests
         new(_host, item, navigation ?? [item], all);
 
     private static ContentItem Recording(int n, string filePath) => Session(n, filePath);
+
+    private static IReadOnlyList<AudioTrack> Tracks(int count, int selected = 1) =>
+        [.. Enumerable.Range(1, count).Select(id => AudioTrackModelTests.Track(id, language: "und", channels: 2,
+            isDefault: id == 1, selected: id == selected))];
 
     private static ContentItem[] Three() =>
         [Recording(1, "sessions/a.mp4"), Recording(2, "sessions/b.mp4"), Recording(3, "sessions/c.mp4")];
@@ -731,5 +899,9 @@ public sealed class PlayerViewModelTests
         public void SetSpeed(double speed) => Speeds.Add(speed);
 
         public void SetLoop(IReadOnlyList<TimelineRegion> regions, string? selectedRegionId) => Loops.Add((regions, selectedRegionId));
+
+        public List<(int? TrackId, string? MixGraph)> Audio { get; } = [];
+
+        public void SelectAudio(int? trackId, string? mixGraph) => Audio.Add((trackId, mixGraph));
     }
 }

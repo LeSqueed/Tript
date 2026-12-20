@@ -105,6 +105,9 @@ internal enum MpvFormat
     Int64 = 4,
     Double = 5,
     Node = 6,
+    NodeArray = 7,
+    NodeMap = 8,
+    ByteArray = 9,
 }
 
 internal enum MpvEventId
@@ -151,6 +154,22 @@ internal struct MpvEventProperty
     public nint Name;
     public MpvFormat Format;
     public nint Data;
+}
+
+// mpv_node: an 8-byte union followed by its format.
+[StructLayout(LayoutKind.Sequential)]
+internal struct MpvNode
+{
+    public nint Value;
+    public MpvFormat Format;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct MpvNodeList
+{
+    public int Count;
+    public MpvNode* Values;
+    public nint* Keys;
 }
 
 [StructLayout(LayoutKind.Sequential)]

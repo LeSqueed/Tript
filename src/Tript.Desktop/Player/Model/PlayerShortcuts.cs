@@ -19,6 +19,7 @@ internal enum PlayerShortcut
     Next,
     SeekBack,
     SeekForward,
+    CycleAudio,
 }
 
 // usePlayerShortcuts.ts. The caller has already let a focused text field, slider, list or
@@ -43,6 +44,7 @@ internal static class PlayerShortcuts
             Key.O => PlayerShortcut.MarkOut,
             Key.M => PlayerShortcut.QuickClip,
             Key.B => PlayerShortcut.Bookmark,
+            Key.A => PlayerShortcut.CycleAudio,
             Key.Space => PlayerShortcut.TogglePlay,
             Key.Left when shift => PlayerShortcut.Previous,
             Key.Right when shift => PlayerShortcut.Next,

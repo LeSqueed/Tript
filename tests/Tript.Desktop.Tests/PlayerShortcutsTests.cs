@@ -21,6 +21,9 @@ public sealed class PlayerShortcutsTests
         Assert.Equal(PlayerShortcut.Bookmark, Map(Key.B));
         Assert.Equal(PlayerShortcut.TogglePlay, Map(Key.Space));
         Assert.Equal(PlayerShortcut.Escape, Map(Key.Escape));
+        Assert.Equal(PlayerShortcut.CycleAudio, Map(Key.A));
+        Assert.Null(Map(Key.A, repeat: true));
+        Assert.Null(Map(Key.A, KeyModifiers.Control));
     }
 
     [Fact]
@@ -68,7 +71,7 @@ public sealed class PlayerShortcutsTests
     [Fact]
     public void LeavesOtherKeysAlone()
     {
-        Assert.Null(Map(Key.A));
+        Assert.Null(Map(Key.Z));
         Assert.Null(Map(Key.Enter));
         Assert.Null(Map(Key.Up));
     }

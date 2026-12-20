@@ -48,6 +48,7 @@ internal sealed partial class GameRowViewModel : ViewModelBase
         _page = page;
         Index = index;
         Game = game;
+        ExecutableMissing = IsMissing(game);
         RecordingMode = new SelectField(value => _page.SaveGame(Index, value.Length == 0
             ? Game.Without("recordingModeOverride")
             : With(Game, "recordingModeOverride", new JsonObject { ["mode"] = value })));
@@ -67,6 +68,11 @@ internal sealed partial class GameRowViewModel : ViewModelBase
     public string Name => Game.Str("name") ?? string.Empty;
 
     public string Executable => Game.Str("executablePath") ?? "Detected on first launch";
+
+    public bool ExecutableMissing { get; private set; }
+
+    private static bool IsMissing(JsonObject game) =>
+        game.Str("executablePath") is { Length: > 0 } path && Path.IsPathFullyQualified(path) && !File.Exists(path);
 
     public bool HasOverrides => GameOverrides.HasOverrides(Game);
 
@@ -186,6 +192,7 @@ internal sealed partial class GameRowViewModel : ViewModelBase
     {
         Index = index;
         Game = game;
+        ExecutableMissing = IsMissing(game);
         RecordingMode.Set(GameOverrides.RecordingModes, game.ObjOrNull("recordingModeOverride").Str("mode") ?? string.Empty);
         AutoRecord.Set(GameOverrides.AutoRecord, game.Bool("autoRecordOverride") switch
         {

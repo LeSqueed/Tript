@@ -953,4 +953,51 @@ public sealed class GamePageTests
     [InlineData("", false)]
     public void AcceptsOnlyAnAbsoluteExecutablePath(string path, bool absolute) =>
         Assert.Equal(absolute, GameOverrides.IsAbsoluteExecutablePath(path));
+
+    private static string GameListWith(params (string Id, string Name, string? Path)[] games) =>
+        new JsonObject
+        {
+            ["gameCaptureTimeout"] = 10,
+            ["ignoredApplications"] = new JsonArray(),
+            ["gameList"] = new JsonArray([.. games.Select(game =>
+            {
+                var entry = new JsonObject { ["id"] = game.Id, ["name"] = game.Name };
+                if (game.Path is not null)
+                    entry["executablePath"] = game.Path;
+                return (JsonNode)entry;
+            })]),
+        }.ToJsonString();
+
+    [Fact]
+    public void MarksOnlyGamesWhoseExecutableIsGone()
+    {
+        var present = Path.Combine(Path.GetTempPath(), $"tript-present-{Guid.NewGuid():N}.exe");
+        var missing = Path.Combine(Path.GetTempPath(), $"tript-missing-{Guid.NewGuid():N}.exe");
+        File.WriteAllText(present, "exe");
+        try
+        {
+            var page = Page(Open(GameListWith(
+                ("custom-present", "Present", present),
+                ("custom-missing", "Missing", missing),
+                (GameId, "Overwatch", null))));
+
+            Assert.Equal([false, true, false], page.Rows.Select(row => row.ExecutableMissing));
+        }
+        finally
+        {
+            File.Delete(present);
+        }
+    }
+
+    [Fact]
+    public void RemovesAGameWhoseExecutableIsGone()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), $"tript-missing-{Guid.NewGuid():N}.exe");
+        var harness = Open(GameListWith(("custom-missing", "Missing", missing), (GameId, "Overwatch", null)));
+        Assert.True(Page(harness).Rows[0].ExecutableMissing);
+
+        Page(harness).Rows[0].RemoveCommand.Execute(null);
+
+        Assert.Equal([GameId], GameList(harness).Select(game => game!["id"]!.GetValue<string>()));
+    }
 }

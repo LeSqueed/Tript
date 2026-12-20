@@ -104,6 +104,10 @@
                               IsVisible="{Binding ShowSupportTag}" ToolTip.Tip="{Binding SupportTitle}">
                         <TextBlock Text="{Binding SupportTag}" />
                       </Border>
+                      <Border Classes="support error" IsVisible="{Binding ExecutableMissing}"
+                              ToolTip.Tip="The executable is no longer at this path. Edit the path or remove the game.">
+                        <TextBlock Text="Executable not found" />
+                      </Border>
                     </WrapPanel>
                     <TextBlock Classes="muted small" Text="{Binding Id}" />
                   </StackPanel>

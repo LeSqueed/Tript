@@ -26,6 +26,7 @@
 #   DIST_DIR=dist                 output directory for assembled builds
 #   FAKE_RECORDER=true|false      pass --fake-recorder to `run` (default true for dev)
 #   TRAINING=true|false           include the model-training feature set (default false)
+#   RESOLVER_JSON=<path>          resolver.json to ship instead of config/resolver.json (a local resolver)
 #   OBS_URL=<url>                 override the OBS zip download URL
 #   FFMPEG_TAG / FFMPEG_BUILD / FFMPEG_SHA256   pinned BtbN ffmpeg build bundled on Windows
 #   LIBMPV_TAG / LIBMPV_BUILD / LIBMPV_SHA256   pinned shinchiro libmpv build (keep LibMpvTag in Tript.Desktop.csproj in step)
@@ -53,6 +54,8 @@ SELF_CONTAINED ?= false
 DIST_DIR ?= dist
 FAKE_RECORDER ?= true
 TRAINING ?= false
+RESOLVER_JSON ?=
+RESOLVER_FLAG := $(if $(RESOLVER_JSON),-p:ResolverJson=$(abspath $(RESOLVER_JSON)))
 OBS_URL ?= https://github.com/obsproject/obs-studio/releases/download/$(OBS_VERSION)/OBS-Studio-$(OBS_VERSION)-Windows-x64.zip
 # A month-end autobuild: BtbN prunes the daily ones but keeps these, so the pin keeps resolving.
 FFMPEG_TAG ?= autobuild-2026-08-31-13-27
@@ -106,7 +109,7 @@ publish: publish-linux
 # Linux: framework-dependent publish of the headless host. OBS is a system dependency; the app
 # discovers it at runtime.
 publish-linux:
-	dotnet publish $(APP_CS)/Tript.App.csproj -f net10.0 -c $(CONFIG) -r $(RID) --self-contained $(SELF_CONTAINED) \
+	dotnet publish $(APP_CS)/Tript.App.csproj -f net10.0 -c $(CONFIG) $(RESOLVER_FLAG) -r $(RID) --self-contained $(SELF_CONTAINED) \
 		-p:EnableTraining=$(TRAINING) \
 		-o $(PUBLISH_DIR)
 
@@ -226,7 +229,7 @@ launcher-windows:
 # ---- desktop app (native window) ----
 # The apphost finds Tript.Desktop.dll by the name built into it, so renaming the executable is safe.
 publish-desktop:
-	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0 -c $(CONFIG) -r $(RID) \
+	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0 -c $(CONFIG) $(RESOLVER_FLAG) -r $(RID) \
 		--self-contained $(SELF_CONTAINED) -p:EnableTraining=$(TRAINING) \
 		-o $(PUBLISH_DIR)
 	mv -f $(PUBLISH_DIR)/Tript.Desktop $(PUBLISH_DIR)/$(SHIPPED_EXE)
@@ -235,7 +238,7 @@ publish-desktop:
 # Tript.exe launcher. App/dist is not used any more, but updaters up to 1.2.x refuse a package
 # without it, so it ships with a note until every install has moved past them.
 publish-desktop-win: restore-windows
-	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0-windows10.0.19041.0 -c $(CONFIG) -r win-x64 \
+	dotnet publish src/Tript.Desktop/Tript.Desktop.csproj -f net10.0-windows10.0.19041.0 -c $(CONFIG) $(RESOLVER_FLAG) -r win-x64 \
 		--self-contained true -p:EnableTraining=$(TRAINING) \
 		-p:RestoreLockedMode=true -o $(WIN_APP_DIR)
 	mv -f $(WIN_APP_DIR)/Tript.Desktop.exe $(WIN_APP_DIR)/$(SHIPPED_EXE).exe
@@ -337,7 +340,7 @@ linux-package:
 	rm -rf $(LINUX_PACKAGE_ROOT)
 	mkdir -p $(LINUX_PACKAGE_DIR)/app
 	for project in $(APP_CS)/Tript.App.csproj src/Tript.Desktop/Tript.Desktop.csproj; do \
-		dotnet publish $$project -f net10.0 -c $(CONFIG) -r linux-x64 --self-contained true \
+		dotnet publish $$project -f net10.0 -c $(CONFIG) $(RESOLVER_FLAG) -r linux-x64 --self-contained true \
 			-p:EnableTraining=$(TRAINING) -p:RestoreLockedMode=true -o $(LINUX_PACKAGE_DIR)/app || exit 1; \
 	done
 	mv -f $(LINUX_PACKAGE_DIR)/app/Tript.Desktop $(LINUX_PACKAGE_DIR)/app/$(SHIPPED_EXE)

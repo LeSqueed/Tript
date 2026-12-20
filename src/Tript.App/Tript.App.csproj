@@ -16,6 +16,20 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- The resolver.json copied beside the binaries. The checked-in one points at a local resolver;
+       the release job overwrites it from secrets, and a local release-style build passes the
+       production file with -p:ResolverJson=<path> (RESOLVER_JSON=<path> in the Makefile). -->
+  <PropertyGroup>
+    <ResolverJson Condition="'$(ResolverJson)' == ''">$(MSBuildThisFileDirectory)..\..\config\resolver.json</ResolverJson>
+  </PropertyGroup>
+  <Target Name="ReportLocalResolver" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <ReadLinesFromFile File="$(ResolverJson)">
+      <Output TaskParameter="Lines" ItemName="_ResolverJsonLine" />
+    </ReadLinesFromFile>
+    <Message Importance="high"
+             Condition="$([System.String]::Copy('@(_ResolverJsonLine)').Contains('127.0.0.1')) Or $([System.String]::Copy('@(_ResolverJsonLine)').Contains('localhost'))"
+             Text="Tript.App: $(ResolverJson) points at a local resolver, so this build resolves no games and gets no models. Pass -p:ResolverJson=&lt;production resolver.json&gt; for a build to install." />
+  </Target>
   <ItemGroup>
     <Content Include="..\..\data\model-manifest.json" Link="data\model-manifest.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -25,7 +39,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-    <Content Include="..\..\config\resolver.json" Link="resolver.json">
+    <Content Include="$(ResolverJson)" Link="resolver.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

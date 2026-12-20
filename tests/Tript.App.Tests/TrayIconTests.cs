@@ -92,7 +92,7 @@ public sealed class TrayIconTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            var candidate = Path.Combine(directory.FullName, "src", "Tript.Web", "public", "tript.ico");
+            var candidate = Path.Combine(directory.FullName, "src", "Tript.Desktop", "Assets", "tript.ico");
             if (File.Exists(candidate))
                 return candidate;
             directory = directory.Parent;

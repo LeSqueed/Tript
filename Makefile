@@ -13,7 +13,7 @@
 #   obs-fetch  download the pinned OBS Studio Windows portable zip into third_party/
 #   ffmpeg-fetch  download the pinned, checksum-verified ffmpeg Windows build into third_party/
 #   libmpv-fetch  download the pinned, checksum-verified libmpv Windows build (the video player) + its license
-#   test       run the .NET test suite + the frontend Vitest suite
+#   test       run the .NET unit test suites
 #   run        run the assembled binary; prefers the desktop app, falls back to the headless host
 #   cut-release  bump the version, commit, tag, and push; triggers .github/workflows/release.yml
 #   clean      remove build outputs
@@ -37,8 +37,7 @@
 #
 # The Linux build is framework-dependent and expects OBS as a system dependency (the app
 # discovers it at runtime). The Windows build bundles a pinned OBS Studio portable zip.
-# Linux places the frontend beside the host as ./dist. Windows packages place the host and frontend
-# under App/ so the package root contains only the user-facing launcher.
+# Windows packages place the app under App/ so the package root contains only the user-facing launcher.
 #
 # The desktop app (desktop/publish-desktop) publishes src/Tript.Desktop, the native Avalonia window
 # that runs the app host in-process. It ships as Tript.Shell(.exe), the name of the Photino shell it
@@ -77,7 +76,6 @@ LIBMPV_UNPACK ?= bsdtar -xf
 endif
 
 # ---- derived paths ----
-WEB_SRC := src/Tript.Web
 APP_CS := src/Tript.App
 PUBLISH_DIR := $(DIST_DIR)/$(CONFIG)
 WIN_PUBLISH_DIR := $(DIST_DIR)/$(CONFIG)-win
@@ -95,28 +93,22 @@ LIBMPV_EXTRACTED := third_party/libmpv-$(LIBMPV_TAG)
 WIN_LAUNCHER_CC ?= x86_64-w64-mingw32-gcc
 WIN_LAUNCHER_WINDRES ?= x86_64-w64-mingw32-windres
 
-.PHONY: all dev release linux windows obs-fetch ffmpeg-fetch libmpv-fetch restore-windows test test-dotnet test-web test-integration test-all
+.PHONY: all dev release linux windows obs-fetch ffmpeg-fetch libmpv-fetch restore-windows test test-dotnet test-integration test-all
 .PHONY: run clean desktop publish-desktop cut-release
-.PHONY: web frontend publish publish-linux publish-windows publish-desktop-win assemble-windows launcher-windows
+.PHONY: publish publish-linux publish-windows publish-desktop-win assemble-windows launcher-windows
 .PHONY: linux-package
 
 all: linux
 
-# ---- web (frontend) ----
-web frontend:
-	cd $(WEB_SRC) && npm ci && VITE_TRIPT_TRAINING=$(TRAINING) npm run build
-
 # ---- publish ----
 publish: publish-linux
 
-# Linux: framework-dependent publish. OBS is a system dependency; the app discovers it at runtime.
-publish-linux: web
+# Linux: framework-dependent publish of the headless host. OBS is a system dependency; the app
+# discovers it at runtime.
+publish-linux:
 	dotnet publish $(APP_CS)/Tript.App.csproj -f net10.0 -c $(CONFIG) -r $(RID) --self-contained $(SELF_CONTAINED) \
 		-p:EnableTraining=$(TRAINING) \
 		-o $(PUBLISH_DIR)
-	# The app host serves the built frontend from ./dist next to the binary.
-	mkdir -p $(PUBLISH_DIR)/dist
-	cp -r $(WEB_SRC)/dist/* $(PUBLISH_DIR)/dist/
 
 # Windows: self-contained publish + bundled OBS.
 publish-windows: restore-windows
@@ -224,7 +216,7 @@ assemble-windows: obs-fetch ffmpeg-fetch libmpv-fetch
 
 launcher-windows:
 	mkdir -p $(WIN_PUBLISH_DIR)/.launcher
-	$(WIN_LAUNCHER_WINDRES) -I src/Tript.Web/public -O coff \
+	$(WIN_LAUNCHER_WINDRES) -I src/Tript.Desktop/Assets -O coff \
 		src/Tript.Launcher/launcher.rc $(WIN_PUBLISH_DIR)/.launcher/launcher.res
 	$(WIN_LAUNCHER_CC) -O2 -Wall -Wextra -Werror -municode -mwindows -static \
 		src/Tript.Launcher/launcher.c $(WIN_PUBLISH_DIR)/.launcher/launcher.res \
@@ -341,7 +333,7 @@ LINUX_PACKAGE_NAME = Tript-$(PACKAGE_VERSION)-linux-x64
 LINUX_PACKAGE_ROOT = $(DIST_DIR)/$(CONFIG)-linux
 LINUX_PACKAGE_DIR = $(LINUX_PACKAGE_ROOT)/$(LINUX_PACKAGE_NAME)
 
-linux-package: web
+linux-package:
 	rm -rf $(LINUX_PACKAGE_ROOT)
 	mkdir -p $(LINUX_PACKAGE_DIR)/app
 	for project in $(APP_CS)/Tript.App.csproj src/Tript.Desktop/Tript.Desktop.csproj; do \
@@ -349,8 +341,6 @@ linux-package: web
 			-p:EnableTraining=$(TRAINING) -p:RestoreLockedMode=true -o $(LINUX_PACKAGE_DIR)/app || exit 1; \
 	done
 	mv -f $(LINUX_PACKAGE_DIR)/app/Tript.Desktop $(LINUX_PACKAGE_DIR)/app/$(SHIPPED_EXE)
-	mkdir -p $(LINUX_PACKAGE_DIR)/app/dist
-	cp -r $(WEB_SRC)/dist/* $(LINUX_PACKAGE_DIR)/app/dist/
 	rm -f $(LINUX_PACKAGE_DIR)/app/obs-ffmpeg-mux $(LINUX_PACKAGE_DIR)/app/*.pdb
 	install -m 755 packaging/linux/tript packaging/linux/install.sh $(LINUX_PACKAGE_DIR)/
 	install -m 644 packaging/linux/tript.desktop.in $(LINUX_PACKAGE_DIR)/
@@ -362,7 +352,7 @@ windows: publish-windows
 
 # ---- release tagging ----
 # The single command that turns a clean main into a release.yml run: bumps <Version> in
-# Directory.Build.props and "version" in package.json, commits, tags, and pushes both.
+# Directory.Build.props, commits, tags, and pushes both.
 # Without VERSION=, the trailing numeric segment after the last "." is incremented
 # (0.1.0-alpha.1 -> 0.1.0-alpha.2); pass VERSION=x.y.z-suffix explicitly for a major/minor bump
 # or to move off a prerelease suffix.
@@ -391,9 +381,8 @@ cut-release:
 	fi; \
 	echo "Bumping $$current -> $$next"; \
 	sed -i "s#<Version>$$current</Version>#<Version>$$next</Version>#" Directory.Build.props; \
-	sed -i "s#\"version\": \"$$current\"#\"version\": \"$$next\"#" $(WEB_SRC)/package.json; \
 	dotnet restore Tript.slnx -p:RestoreForceEvaluate=true --nologo; \
-	git add Directory.Build.props $(WEB_SRC)/package.json; \
+	git add Directory.Build.props; \
 	git add -- '*packages.lock.json'; \
 	git commit -m "chore: bump version to $$next"; \
 	git tag "v$$next"; \
@@ -418,22 +407,13 @@ run:
 	fi
 
 # ---- test ----
-# `test` is the gate that is meant to be green on any developer machine: the .NET unit suites plus
-# the frontend. The OBS integration suite is NOT in it; see `test-integration` below for why.
-#
-# Both halves always run, and the exit code reflects both. They used to be two recipe lines, which
-# meant make stopped at the first failure and the entire frontend suite was silently skipped
-# whenever anything on the .NET side failed.
+# `test` is the gate that is meant to be green on any developer machine: the .NET unit suites. The
+# OBS integration suite is NOT in it; see `test-integration` below for why.
 UNIT_TEST_PROJECTS := tests/Tript.App.Tests tests/Tript.Detection.Tests tests/Tript.Media.Tests \
 	tests/Tript.Recorder.Tests tests/Tript.Settings.Tests tests/Tript.GameDiscovery.Tests \
 	tests/Tript.Desktop.Tests
 
-test:
-	@fail=0; \
-	$(MAKE) --no-print-directory test-dotnet || fail=1; \
-	$(MAKE) --no-print-directory test-web || fail=1; \
-	if [ $$fail -ne 0 ]; then echo ""; echo "make test: FAILED"; fi; \
-	exit $$fail
+test: test-dotnet
 
 # -m:1 serializes the test projects. App.Tests drives a real libobs context (real recordings spawn
 # obs-ffmpeg-mux helpers), and running testhosts in parallel trips an intermittent libobs JSON-parse
@@ -446,13 +426,6 @@ test-dotnet:
 		dotnet test $$project -c $(CONFIG) -f net10.0 -p:EnableTraining=$(TRAINING) --nologo -m:1 $(TEST_ARGS) || fail=1; \
 	done; \
 	exit $$fail
-
-# The typecheck is not optional: vitest strips types rather than checking them, so without this a
-# type error passes `make test` and only surfaces at `make web`.
-test-web:
-	cd $(WEB_SRC) && [ -d node_modules ] || (cd $(WEB_SRC) && npm ci)
-	cd $(WEB_SRC) && npx tsc -b --noEmit
-	cd $(WEB_SRC) && VITE_TRIPT_TRAINING=$(TRAINING) npx vitest run
 
 # The OBS binding's integration suite. Kept out of `test` because it needs more than a checkout:
 # OBS >= 30.1 (the binding P/Invokes entry points absent from earlier builds), a display server, and
@@ -467,4 +440,3 @@ test-all: test test-integration
 clean:
 	rm -rf $(DIST_DIR) third_party
 	dotnet clean Tript.slnx 2>/dev/null || true
-	cd $(WEB_SRC) && rm -rf dist 2>/dev/null || true

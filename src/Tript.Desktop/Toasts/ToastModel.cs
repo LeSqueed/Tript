@@ -59,7 +59,7 @@ internal sealed record ToastItem(
     Action? OnDismiss,
     string? TestId);
 
-// Port of src/Tript.Web/src/components/ui/toast/toastModel.ts: at most four visible, the rest wait.
+// Port of the removed React UI's src/components/ui/toast/toastModel.ts: at most four visible, the rest wait.
 internal static class ToastModel
 {
     public const int MaxVisible = 4;

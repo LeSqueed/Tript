@@ -16,7 +16,7 @@ internal enum ClipMode
     Separate,
 }
 
-// Mirrors src/Tript.Web/src/components/player/clipModel.ts. Every edit goes through the same gates,
+// Mirrors the removed React UI's src/components/player/clipModel.ts. Every edit goes through the same gates,
 // so a region always satisfies 0 <= start < end <= the measured media length.
 internal static class ClipModel
 {

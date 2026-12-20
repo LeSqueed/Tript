@@ -35,7 +35,7 @@ New-Item -ItemType Directory -Path $temporary | Out-Null
 try {
     $resource = Join-Path $temporary "launcher.res"
     $object = Join-Path $temporary "launcher.obj"
-    & $resourceCompiler /nologo /I (Join-Path $root "src\Tript.Web\public") /fo $resource (Join-Path $PSScriptRoot "launcher.rc")
+    & $resourceCompiler /nologo /I (Join-Path $root "src\Tript.Desktop\Assets") /fo $resource (Join-Path $PSScriptRoot "launcher.rc")
     if ($LASTEXITCODE -ne 0) {
         throw "Resource compilation failed with exit code $LASTEXITCODE."
     }

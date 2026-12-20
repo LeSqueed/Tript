@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   linux:
-    name: Unit and frontend (Linux)
+    name: Unit (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -72,10 +72,6 @@ jobs:
           Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
           Join-Path $env:RUNNER_TEMP "$build\bin" >> $env:GITHUB_PATH
 
-      - name: Build the frontend
-        working-directory: src/Tript.Web
-        run: npm run build
-
       - name: Build
         run: dotnet build Tript.slnx -c Release --nologo
 
@@ -127,8 +123,6 @@ jobs:
           lfs: true
 
       - uses: ./.github/actions/setup
-        with:
-          frontend: 'false'
 
       - name: Install OBS Studio and a virtual display
         run: |

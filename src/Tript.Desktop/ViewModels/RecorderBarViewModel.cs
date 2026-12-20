@@ -7,7 +7,7 @@ using Tript.Desktop.Backend;
 
 namespace Tript.Desktop.ViewModels;
 
-// Mirrors src/Tript.Web/src/components/RecorderBar.tsx: idle shows Record, recording shows the
+// Mirrors the removed React UI's src/components/RecorderBar.tsx: idle shows Record, recording shows the
 // elapsed time and Stop.
 internal sealed partial class RecorderBarViewModel : ViewModelBase
 {

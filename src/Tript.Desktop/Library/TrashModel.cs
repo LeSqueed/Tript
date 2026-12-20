@@ -11,7 +11,7 @@ namespace Tript.Desktop.Library;
 
 internal sealed record TrashState(IReadOnlyList<TrashEntry> Entries, double RetentionHours);
 
-// Port of src/Tript.Web/src/components/trash/trashModel.ts.
+// Port of the removed React UI's src/components/trash/trashModel.ts.
 internal static class TrashModel
 {
     public const double DefaultRetentionHours = 24;

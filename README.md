@@ -1,6 +1,6 @@
 # Tript
 
-<img src="src/Tript.Web/public/tript.png" alt="Tript icon" width="96" height="96">
+<img src="src/Tript.Desktop/Assets/tript.png" alt="Tript icon" width="96" height="96">
 
 **Tript watches your screen while you play, and records moments you might want to share.**
 

@@ -7,7 +7,7 @@ namespace Tript.Desktop.Player.Model;
 
 internal sealed record BookmarkKindSummary(string Type, string Label, string Color, int Count);
 
-// Mirrors src/Tript.Web/src/components/player/bookmarks.ts and BookmarkPanel.activeBookmarkId.
+// Mirrors the removed React UI's src/components/player/bookmarks.ts and BookmarkPanel.activeBookmarkId.
 internal static class BookmarkModel
 {
     public const string UnknownColor = "#22d3ee";

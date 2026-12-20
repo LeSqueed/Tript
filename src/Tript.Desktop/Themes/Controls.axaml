@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
-<!-- Control looks from src/Tript.Web/src/components/ui/controls.css, app/app.css and
+<!-- Control looks from the removed React UI's src/components/ui/controls.css, app/app.css and
      components/LibraryView.css, keyed by the same class names. -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

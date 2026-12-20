@@ -5,7 +5,7 @@ using Tript.App;
 
 namespace Tript.Desktop.Library;
 
-// Port of src/Tript.Web/src/components/library/selectionModel.ts. Selections keep their pick order.
+// Port of the removed React UI's src/components/library/selectionModel.ts. Selections keep their pick order.
 internal static class SelectionModel
 {
     public static List<string> Toggle(IReadOnlyList<string> selected, string key) =>

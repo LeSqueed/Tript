@@ -12,7 +12,8 @@ CLAUDE.md
 
 # Working notes and per-feature task packets: not part of the product.
 docs/
-# Screenshot captures; regenerate with `cd src/Tript.Web && npm run shots`.
+# Screenshot captures: docs/shots (the React UI's, kept as the before reference) and docs/shots-native
+# (`Tript.Desktop --shots docs/shots-native`).
 docs/shots/
 # The settings file that run gives its host, so captures are always of a fresh install.
 docs/shots-settings.json
@@ -21,7 +22,7 @@ docs/shots-settings.json
 __pycache__/
 *.pyc
 
-# Frontend build artifacts (src/Tript.Web).
+# Build output (the Makefile's DIST_DIR).
 dist/
 *.tsbuildinfo
 

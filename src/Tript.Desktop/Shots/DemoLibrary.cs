@@ -7,8 +7,8 @@ using System.Text.Json;
 
 namespace Tript.Desktop.Shots;
 
-// A port of src/Tript.Web/scripts/seed-demo.ts: the same sessions, highlights and clips, so the native
-// shots show what docs/shots shows when shots.ts runs without SHOTS_LIBRARY. Keep the two in step.
+// A port of the removed React UI's scripts/seed-demo.ts: the same sessions, highlights and clips, so
+// the native shots compare with the "before" captures kept in docs/shots.
 internal static class DemoLibrary
 {
     private const string Game = "Overwatch";

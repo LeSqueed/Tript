@@ -15,7 +15,7 @@ using Tript.Desktop.Views;
 namespace Tript.Desktop.Shots;
 
 // --shots <outDir>: renders the non-video screens off-screen from the seeded demo library, at the
-// size and scale src/Tript.Web/scripts/shots.ts captures (1440x900 at 2x), under the same names, so
+// size and scale the removed React UI's shots.ts captured (1440x900 at 2x), under the same names, so
 // docs/shots-native can be compared with docs/shots. Pass --content-root to shoot another library.
 internal static class ShotRunner
 {

@@ -6,7 +6,7 @@
          construction seam and ships renamed to Tript.Shell(.exe); see the Makefile. -->
     <OutputType>WinExe</OutputType>
     <UseAppHost>true</UseAppHost>
-    <ApplicationIcon>../Tript.Web/public/tript.ico</ApplicationIcon>
+    <ApplicationIcon>Assets/tript.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
@@ -21,12 +21,12 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.9.0" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="../Tript.Web/public/tript.ico" Link="Assets/tript.ico" />
+    <AvaloniaResource Include="Assets/tript.ico" />
     <!-- Files the shell services open by path: the tray icon, the toast/notification image and the
          notification sounds. -->
-    <None Include="../Tript.Web/public/tript.ico;../Tript.Web/public/tript.png" LinkBase="assets"
+    <None Include="Assets/tript.ico;Assets/tript.png" LinkBase="assets"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="../Tript.Web/public/sounds/*.wav" LinkBase="assets/sounds"
+    <None Include="Assets/sounds/*.wav" LinkBase="assets/sounds"
           CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <!-- The model-training screens exist only in EnableTraining builds (TRIPT_TRAINING); their XAML

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- Copyright (c) 2026 LeSqueed and the Tript contributors -->
-<!-- Mirrors src/Tript.Web/src/theme/theme.css; change both together. -->
+<!-- Ported from the removed React UI's theme/theme.css. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Color x:Key="AccentColor">#f08a72</Color>

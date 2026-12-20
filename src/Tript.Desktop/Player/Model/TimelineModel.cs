@@ -8,7 +8,7 @@ namespace Tript.Desktop.Player.Model;
 // The visible span of the zoomed timeline.
 internal readonly record struct TimelineWindow(double Start, double Seconds);
 
-// Mirrors src/Tript.Web/src/components/player/timelineModel.ts.
+// Mirrors the removed React UI's src/components/player/timelineModel.ts.
 internal static class TimelineModel
 {
     public const double MinWindowSeconds = 1;

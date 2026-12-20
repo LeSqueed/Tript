@@ -55,7 +55,7 @@ internal sealed record StorageReport
 
 internal sealed record StorageSegment(string Kind, string Label, long Bytes, double Share);
 
-// src/Tript.Web/src/components/storage/storageModel.ts.
+// the removed React UI's src/components/storage/storageModel.ts.
 internal static class StorageModel
 {
     public const double Gigabyte = 1024d * 1024 * 1024;

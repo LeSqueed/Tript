@@ -6,7 +6,7 @@ using Tript.App;
 
 namespace Tript.Desktop.ViewModels;
 
-// Mirrors src/Tript.Web/src/components/contentPresentation.ts and library/libraryModel.ts.
+// Mirrors the removed React UI's src/components/contentPresentation.ts and library/libraryModel.ts.
 internal static class ContentPresentation
 {
     public const string UnknownGame = "Unknown game";

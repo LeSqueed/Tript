@@ -34,7 +34,7 @@ internal sealed record LibraryGroupPage(
     int PageCount,
     bool Filtered);
 
-// Port of src/Tript.Web/src/components/library/libraryModel.ts.
+// Port of the removed React UI's src/components/library/libraryModel.ts.
 internal static class LibraryModel
 {
     public const string UnknownGameLabel = "Unknown game";

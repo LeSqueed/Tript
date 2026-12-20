@@ -53,7 +53,7 @@ internal sealed record LibraryQuery
 
 internal sealed record SelectOption(string Value, string Label);
 
-// Port of src/Tript.Web/src/components/catalogueModel.ts: the filters and sort shared by the library
+// Port of the removed React UI's src/components/catalogueModel.ts: the filters and sort shared by the library
 // and the trash.
 internal static class Catalogue
 {

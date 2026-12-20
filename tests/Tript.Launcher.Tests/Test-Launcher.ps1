@@ -25,7 +25,7 @@ foreach ($line in $vars) {
     if ($i -gt 0) { Set-Item -Path "Env:$($line.Substring(0, $i))" -Value $line.Substring($i + 1) }
 }
 
-& rc.exe /nologo /I "$root\src\Tript.Web\public" /fo "$work\launcher.res" "$root\src\Tript.Launcher\launcher.rc"
+& rc.exe /nologo /I "$root\src\Tript.Desktop\Assets" /fo "$work\launcher.res" "$root\src\Tript.Launcher\launcher.rc"
 if ($LASTEXITCODE -ne 0) { throw "Resource compilation failed." }
 & cl.exe /nologo /O2 /W4 /WX /MT "$root\src\Tript.Launcher\launcher.c" "$work\launcher.res" `
     "/Fo:$work\launcher.obj" "/Fe:$work\Tript.exe" /link /SUBSYSTEM:WINDOWS user32.lib | Out-Null

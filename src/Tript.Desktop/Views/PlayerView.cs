@@ -13,6 +13,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Serilog;
 using Tript.Desktop.Library;
 using Tript.Desktop.Player;
@@ -62,6 +63,7 @@ internal sealed class PlayerView : UserControl
 
     // Video
     private readonly Border _videoHost = new() { Background = Brushes.Black };
+    private Point? _videoPress;
     private readonly Button _startOverlay;
     private readonly TextBlock _status = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Classes = { "muted" } };
 
@@ -166,6 +168,10 @@ internal sealed class PlayerView : UserControl
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _keysDown.Remove(e.Key), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, (_, _) => Dispatcher.UIThread.Post(ReleasePointerFocus), RoutingStrategies.Bubble, handledEventsToo: true);
+        // The video view itself draws through a composition visual and is not hit-testable; its
+        // black host is.
+        _videoHost.PointerPressed += OnVideoPressed;
+        _videoHost.PointerReleased += OnVideoReleased;
 
         if (_vm.LocalPath is null)
             return;
@@ -210,12 +216,7 @@ internal sealed class PlayerView : UserControl
         var engine = new MpvPlaybackEngine(_player);
         output.Ready += () => _vm.Attach(engine);
         var video = (Control)output;
-        video.Cursor = new Cursor(StandardCursorType.Hand);
-        video.PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(video).Properties.IsLeftButtonPressed)
-                _vm.TogglePlay();
-        };
+        _videoHost.Cursor = new Cursor(StandardCursorType.Hand);
         _videoHost.Child = video;
     }
 
@@ -265,6 +266,23 @@ internal sealed class PlayerView : UserControl
             if (_released == 0)
                 _vm.OnPosition(Interlocked.CompareExchange(ref _latestPosition, 0, 0));
         }, TimeSpan.FromMilliseconds(PositionUpdateMs)));
+    }
+
+    private void OnVideoPressed(object? sender, PointerPressedEventArgs e) =>
+        _videoPress = e.GetCurrentPoint(_videoHost).Properties.IsLeftButtonPressed ? e.GetPosition(_videoHost) : null;
+
+    // The press is captured by the host, so the release arrives here even over something that
+    // appeared on top meanwhile (a toast): only a release whose topmost element is the video counts.
+    private void OnVideoReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_videoPress is not { } pressed)
+            return;
+        _videoPress = null;
+        var released = e.GetPosition(_videoHost);
+        var hit = TopLevel.GetTopLevel(this)?.InputHitTest(e.GetPosition(TopLevel.GetTopLevel(this))) as Visual;
+        var onVideo = hit is not null && (hit == _videoHost || _videoHost.IsVisualAncestorOf(hit));
+        _vm.OnVideoClick(e.InitialPressMouseButton == MouseButton.Left,
+            released.X - pressed.X, released.Y - pressed.Y, overlayOpen: !onVideo || _audioMenu.IsOpen);
     }
 
     // ---- Layout ----

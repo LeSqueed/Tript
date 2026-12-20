@@ -440,6 +440,31 @@ internal sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void TogglePlay() => _engine?.SetPaused(Playing);
 
+    // Pointer travel (in DIPs) past which a press and release on the video is a drag, not a click.
+    internal const double VideoClickSlop = 4;
+
+    // A plain left click released on the video plays or pauses, as a <video> element does. Not while
+    // anything else is drawn over the video or owns the click (dialogs, the label editor, an open
+    // menu or popup, the start button), nor after a drag. There is no double-click action.
+    public bool VideoClickToggles(bool leftButton, double movedX, double movedY, bool overlayOpen)
+    {
+        if (!leftButton || overlayOpen || _engine is null || ShowStartOverlay)
+            return false;
+        if (movedX * movedX + movedY * movedY > VideoClickSlop * VideoClickSlop)
+            return false;
+#if TRIPT_TRAINING
+        if (Training.Editor is not null)
+            return false;
+#endif
+        return !Dialog.IsOpen && DeleteConfirmation is null && !EditingTitle;
+    }
+
+    public void OnVideoClick(bool leftButton, double movedX, double movedY, bool overlayOpen)
+    {
+        if (VideoClickToggles(leftButton, movedX, movedY, overlayOpen))
+            TogglePlay();
+    }
+
     public void Seek(double time, bool exact = true)
     {
         var target = Math.Max(0, Math.Min(time, Duration));

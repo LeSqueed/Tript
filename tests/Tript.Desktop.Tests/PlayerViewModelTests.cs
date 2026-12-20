@@ -861,6 +861,84 @@ public sealed class PlayerViewModelTests
     private static ContentItem[] Three() =>
         [Recording(1, "sessions/a.mp4"), Recording(2, "sessions/b.mp4"), Recording(3, "sessions/c.mp4")];
 
+    // ---- Clicking the video ----
+
+    [Fact]
+    public void AClickOnTheVideoPausesAndPlays()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.OnVideoClick(leftButton: true, 0, 0, overlayOpen: false);
+        Assert.True(_engine.Paused[^1]);
+        vm.OnPaused(true);
+        vm.OnVideoClick(leftButton: true, 1, -2, overlayOpen: false);
+        Assert.False(_engine.Paused[^1]);
+    }
+
+    [Theory]
+    [InlineData(false, 0, 0, false)]
+    [InlineData(true, 5, 0, false)]
+    [InlineData(true, 3, 3, false)]
+    [InlineData(true, 0, 0, true)]
+    public void DragsOtherButtonsAndOverlaysDoNotToggle(bool left, double dx, double dy, bool overlay)
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        var before = _engine.Paused.Count;
+        Assert.False(vm.VideoClickToggles(left, dx, dy, overlay));
+        vm.OnVideoClick(left, dx, dy, overlay);
+        Assert.Equal(before, _engine.Paused.Count);
+    }
+
+    [Fact]
+    public void NoToggleBeforeTheVideoIsReady()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        Assert.False(vm.VideoClickToggles(true, 0, 0, false));
+    }
+
+    [Fact]
+    public void NoToggleWhileADialogOrTheTitleEditorIsOpen()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.OnDuration(100);
+        Assert.True(vm.VideoClickToggles(true, 0, 0, false));
+
+        vm.RequestDelete();
+        Assert.False(vm.VideoClickToggles(true, 0, 0, false));
+        vm.CancelDelete();
+        Assert.True(vm.VideoClickToggles(true, 0, 0, false));
+
+        vm.BeginRename();
+        Assert.False(vm.VideoClickToggles(true, 0, 0, false));
+        vm.CancelRename();
+
+        vm.Handle(PlayerShortcut.MarkIn);
+        vm.Seek(10);
+        vm.Handle(PlayerShortcut.MarkOut);
+        vm.OpenClipDialog();
+        Assert.True(vm.Dialog.IsOpen);
+        Assert.False(vm.VideoClickToggles(true, 0, 0, false));
+    }
+
+#if TRIPT_TRAINING
+    [Fact]
+    public void NoToggleWhileTheLabelEditorIsOpen()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.Training.Editor = new Tript.Desktop.ViewModels.Training.TrainingSampleEditorViewModel((_, _) => { }, new ManualTimers(), "game-1",
+            new Tript.Desktop.Training.TrainingSampleMessage("game-1",
+                new Tript.Desktop.Training.TrainingSample { Id = "s", ImageFile = "s.png", ImageWidth = 10, ImageHeight = 10, Labels = [] },
+                "data:image/png;base64,image", null),
+            [], [], new Tript.Desktop.ViewModels.Training.TrainingSampleEditorOptions(), () => { });
+        Assert.False(vm.VideoClickToggles(true, 0, 0, false));
+        vm.Training.Editor = null;
+        Assert.True(vm.VideoClickToggles(true, 0, 0, false));
+    }
+
+#endif
     private sealed class FakeHost : IPlayerHost
     {
         public HostPreferences Preferences { get; } = new();

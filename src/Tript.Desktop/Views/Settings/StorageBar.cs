@@ -8,26 +8,10 @@ using Tript.Desktop.ViewModels.Settings;
 
 namespace Tript.Desktop.Views.Settings;
 
-// storage/StorageBar.tsx's track: each kind's share of the drive side by side.
-internal sealed class StorageBar : Control
+// storage/StorageBar.tsx's track: each kind's share of the drive side by side. The segments are real
+// elements (the web's <span title>) so each carries its own tooltip.
+internal sealed class StorageBar : Panel
 {
-    public static readonly StyledProperty<IReadOnlyList<StorageBarSegment>?> SegmentsProperty =
-        AvaloniaProperty.Register<StorageBar, IReadOnlyList<StorageBarSegment>?>(nameof(Segments));
-
-    private static readonly IPen Border = new Pen(new SolidColorBrush(Color.Parse("#292c35")));
-    private static readonly IBrush Track = new SolidColorBrush(Color.Parse("#22252e"));
-
-    static StorageBar()
-    {
-        AffectsRender<StorageBar>(SegmentsProperty);
-    }
-
-    public IReadOnlyList<StorageBarSegment>? Segments
-    {
-        get => GetValue(SegmentsProperty);
-        set => SetValue(SegmentsProperty, value);
-    }
-
     public static IBrush BrushFor(string kind) => new SolidColorBrush(Color.Parse(kind switch
     {
         "sessions" => "#f08a72",
@@ -39,20 +23,31 @@ internal sealed class StorageBar : Control
         _ => "#22252e",
     }));
 
-    public override void Render(DrawingContext context)
+    // Each segment's width: its share of the track, never under the CSS min-width of 2 px.
+    public static IReadOnlyList<double> Widths(IEnumerable<double> shares, double trackWidth) =>
+        shares.Select(share => Math.Max(2, trackWidth * share / 100)).ToList();
+
+    protected override Size MeasureOverride(Size availableSize)
     {
-        var bounds = new Rect(Bounds.Size);
-        context.DrawRectangle(Track, null, bounds, 6, 6);
-        using (context.PushClip(new RoundedRect(bounds, 6)))
-        {
-            var x = 0.0;
-            foreach (var segment in Segments ?? [])
-            {
-                var width = Math.Max(2, bounds.Width * segment.Share / 100);
-                context.DrawRectangle(BrushFor(segment.Kind), null, new Rect(x, 0, width, bounds.Height));
-                x += width;
-            }
-        }
-        context.DrawRectangle(null, Border, bounds.Deflate(0.5), 6, 6);
+        var width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
+        var widths = Widths(Shares(), width);
+        for (var index = 0; index < Children.Count; index++)
+            Children[index].Measure(new Size(widths[index], availableSize.Height));
+        return new Size(width, double.IsInfinity(availableSize.Height) ? 0 : availableSize.Height);
     }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var widths = Widths(Shares(), finalSize.Width);
+        var x = 0.0;
+        for (var index = 0; index < Children.Count; index++)
+        {
+            Children[index].Arrange(new Rect(x, 0, widths[index], finalSize.Height));
+            x += widths[index];
+        }
+        return finalSize;
+    }
+
+    private List<double> Shares() =>
+        Children.Select(child => (child.DataContext as StorageBarSegment)?.Share ?? 0).ToList();
 }

@@ -25,7 +25,22 @@
         </WrapPanel>
         <TextBlock Classes="muted small" Text="{Binding ScratchWarning}" IsVisible="{Binding ShowScratchWarning}" />
         <StackPanel Spacing="12" IsVisible="{Binding HasReport}">
-          <views:StorageBar Height="14" Segments="{Binding Segments}" ToolTip.Tip="{Binding BarLabel}" />
+          <Border Height="14" CornerRadius="{StaticResource Radius}" ClipToBounds="True" Background="{StaticResource Base300Brush}"
+                  BorderBrush="{StaticResource LineBrush}" BorderThickness="1" AutomationProperties.Name="{Binding BarLabel}">
+            <ItemsControl ItemsSource="{Binding Segments}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <views:StorageBar />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StorageBarSegment">
+                  <Border Background="{Binding Kind, Converter={x:Static views:SegmentBrushConverter.Instance}}"
+                          ToolTip.Tip="{Binding Tip}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
           <ItemsControl ItemsSource="{Binding Segments}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -34,7 +49,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:StorageBarSegment">
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8" ToolTip.Tip="{Binding Tip}">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8">
                   <Border Width="10" Height="10" CornerRadius="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
                           Background="{Binding Kind, Converter={x:Static views:SegmentBrushConverter.Instance}}" />
                   <TextBlock FontSize="12" Foreground="{StaticResource MutedStrongBrush}" Text="{Binding Label}" />

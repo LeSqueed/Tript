@@ -8,6 +8,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Serilog;
 using Tript.Desktop.ViewModels;
+using Tript.Desktop.ViewModels.Settings;
 using Tript.Desktop.Views;
 
 namespace Tript.Desktop;
@@ -20,7 +21,15 @@ internal sealed partial class App : Application
     // Set by Program to take over window visibility and shutdown (tray, close rules, single instance).
     internal static Action<IClassicDesktopStyleApplicationLifetime, MainWindow, MainViewModel>? AttachShell { get; set; }
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        SelectField.Defer = action =>
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+                Dispatcher.UIThread.Post(action);
+        };
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

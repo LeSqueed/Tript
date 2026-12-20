@@ -6,7 +6,8 @@
              xmlns:vm="using:Tript.Desktop.ViewModels.Training"
              x:Class="Tript.Desktop.Views.Training.LoadingOverlayView"
              x:DataType="vm:LoadingOverlayViewModel">
-  <Border x:Name="Backdrop" Background="#B8040509" Padding="24" Opacity="0">
+  <Border x:Name="Backdrop" Background="#B8040509" Padding="24" Opacity="0" Focusable="True"
+          KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{Binding Title}">
     <Border Classes="modal" Width="448" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
         <Arc x:Name="Spinner" Width="26" Height="26" Margin="0,0,14,0" StartAngle="-90" SweepAngle="90"

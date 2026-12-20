@@ -124,8 +124,27 @@ internal sealed partial class PromptDialogView : UserControl
 internal sealed partial class LoadingOverlayView : UserControl
 {
     private IDisposable? _delay;
+    private IInputElement? _opener;
 
     public LoadingOverlayView() => InitializeComponent();
+
+    // useModalKeyboard: focus moves into the dialog, Tab stays inside it (TabNavigation="Cycle"), and the
+    // control that had focus gets it back when the overlay goes away.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _opener = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        Dispatcher.UIThread.Post(() => Backdrop.Focus(), DispatcherPriority.Loaded);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _delay?.Dispose();
+        if (_opener is Visual opener && TopLevel.GetTopLevel(opener) is not null && opener is IInputElement input)
+            input.Focus();
+        _opener = null;
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {

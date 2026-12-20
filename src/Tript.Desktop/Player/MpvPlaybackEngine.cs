@@ -65,20 +65,30 @@ internal sealed class MpvPlaybackEngine : IPlaybackEngine
 
     public void SelectAudio(int? trackId, string? mixGraph)
     {
+        foreach (var (name, value) in AudioProperties(trackId, mixGraph, _mixing))
+            _player.SetProperty(name, value);
+        _mixing = mixGraph is not null;
+        _audioChosen = mixGraph is not null || trackId is not null;
+    }
+
+    // The mpv property writes, in order, that select one track, the mix, or the default.
+    internal static IEnumerable<(string Name, string Value)> AudioProperties(int? trackId, string? mixGraph, bool mixing)
+    {
         if (mixGraph is not null)
         {
-            _player.SetProperty("lavfi-complex", mixGraph);
-            _mixing = true;
-            _audioChosen = true;
-            return;
+            yield return ("lavfi-complex", mixGraph);
+            yield break;
         }
-        if (_mixing)
+        var aid = trackId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "auto";
+        if (mixing)
         {
-            _player.SetProperty("lavfi-complex", "");
-            _mixing = false;
+            yield return ("lavfi-complex", "");
+            // Clearing the graph leaves no audio track selected, but aid still holds the track played
+            // before the mix, and mpv ignores a write of the value aid already has: going back to
+            // that track would play nothing.
+            yield return ("aid", "no");
         }
-        _player.SetProperty("aid", trackId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "auto");
-        _audioChosen = trackId is not null;
+        yield return ("aid", aid);
     }
 
     private void OnPosition(double position)

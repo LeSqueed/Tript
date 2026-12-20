@@ -727,6 +727,28 @@ public sealed class PlayerViewModelTests
     }
 
     [Fact]
+    public void GoingBackFromTheMixToTheSameTrackSelectsItAgain()
+    {
+        var vm = Player(Recording(1, "sessions/a.mp4"));
+        vm.Attach(_engine);
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3));
+        var mix = (default(int?), (string?)"[aid1][aid2][aid3]amix=inputs=3:normalize=0[ao]");
+        vm.SelectAudio("aid2");
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3, selected: 2));
+        vm.SelectAudio("mixed");
+        // While mixing, mpv lists the first track as selected; that must not pull the pick back.
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3, selected: 1));
+        Assert.Equal("mixed", vm.SelectedAudioKey);
+        vm.SelectAudio("aid2");
+        vm.OnAudioTracks("rec:sessions/a.mp4", Tracks(3, selected: 2));
+        vm.SelectAudio("aid1");
+        vm.SelectAudio("mixed");
+        vm.SelectAudio("aid1");
+        Assert.Equal("aid1", vm.SelectedAudioKey);
+        Assert.Equal([(2, null), mix, (2, null), (1, null), mix, (1, null)], _engine.Audio);
+    }
+
+    [Fact]
     public void TheAShortcutCyclesThroughTheChoices()
     {
         var vm = Player(Recording(1, "sessions/a.mp4"));

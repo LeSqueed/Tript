@@ -37,10 +37,12 @@ public class AudioTitleTests
             "-hide_banner", "-y", "-i", untitled, "-map", "0", "-c", "copy",
             "-metadata:s:a:0", "title=Game", "-metadata:s:a:1", "title=Discord + Mic", path,
         ]);
+        // Older ffmpeg builds (Ubuntu's, on the Linux runner) write no MP4 track names at all.
+        Skip.If(TrackName(path, 0) != "Game", "this ffmpeg does not write MP4 audio track names");
         return path;
     }
 
-    [Fact]
+    [SkippableFact]
     public void TheProbeReadsEachAudioTracksTitle()
     {
         var info = new MediaProbe(MediaTestFixture.Binaries.Ffprobe).Probe(TitledSource("probe-titles.mp4"));
@@ -63,7 +65,7 @@ public class AudioTitleTests
         Assert.Equal(["Game", "Mic", null, null], MediaProbe.Parse(json, "x.mp4").AudioTitles);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(true, ClipMode.Combine)]
     [InlineData(false, ClipMode.Combine)]
     [InlineData(false, ClipMode.Separate)]

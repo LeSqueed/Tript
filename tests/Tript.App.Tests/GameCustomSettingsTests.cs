@@ -942,4 +942,94 @@ public sealed class GameCustomSettingsTests : IDisposable
             File.Delete(exe);
         }
     }
+
+    private void SeedStaleGame()
+    {
+        Assert.True(_store.TryUpdate(settings =>
+        {
+            settings.Game.GameList.Add(new GameSetting
+            {
+                Id = "custom-stale",
+                Name = "Uninstalled",
+                ExecutablePath = ExecutablePath("uninstalled.exe"),
+            });
+            return null;
+        }, out _, out _));
+    }
+
+    private static object Entry(string id, string name, string path) =>
+        new { id, name, executablePath = path };
+
+    private void SaveGameList(params object[] games) =>
+        Assert.True(_host.UpdateSettings(JsonSerializer.SerializeToElement(new { game = new { gameList = games } })));
+
+    private string[] StoredGameIds() => _store.Load().Game.GameList.Select(game => game.Id).ToArray();
+
+    [Fact]
+    public void AddingAGame_SucceedsWhileAStoredGameIsUninstalled()
+    {
+        SeedStaleGame();
+        var exe = ExecutablePath("new.exe");
+        File.WriteAllText(exe, "exe");
+
+        SaveGameList(
+            Entry("custom-stale", "Uninstalled", ExecutablePath("uninstalled.exe")),
+            Entry("custom-new", "New", exe));
+
+        Assert.Equal(["custom-stale", "custom-new"], StoredGameIds());
+    }
+
+    [Fact]
+    public void AddingAGameWhoseExecutableIsMissing_StillFails()
+    {
+        SeedStaleGame();
+
+        SaveGameList(
+            Entry("custom-stale", "Uninstalled", ExecutablePath("uninstalled.exe")),
+            Entry("custom-new", "New", ExecutablePath("missing.exe")));
+
+        Assert.Equal(["custom-stale"], StoredGameIds());
+    }
+
+    [Fact]
+    public void RemovingAnUninstalledGame_Succeeds()
+    {
+        SeedStaleGame();
+
+        SaveGameList();
+
+        Assert.Empty(StoredGameIds());
+    }
+
+    [Fact]
+    public void RenamingAnUninstalledGame_KeepsItsPath()
+    {
+        SeedStaleGame();
+
+        SaveGameList(Entry("custom-stale", "Renamed", ExecutablePath("uninstalled.exe")));
+
+        Assert.Equal("Renamed", Assert.Single(_store.Load().Game.GameList).Name);
+    }
+
+    [Fact]
+    public void PointingAnUninstalledGameAtAnExistingExecutable_Succeeds()
+    {
+        SeedStaleGame();
+        var exe = ExecutablePath("reinstalled.exe");
+        File.WriteAllText(exe, "exe");
+
+        SaveGameList(Entry("custom-stale", "Uninstalled", exe));
+
+        Assert.Equal(exe, Assert.Single(_store.Load().Game.GameList).ExecutablePath);
+    }
+
+    [Fact]
+    public void PointingAGameAtAnotherMissingExecutable_Fails()
+    {
+        SeedStaleGame();
+
+        SaveGameList(Entry("custom-stale", "Uninstalled", ExecutablePath("elsewhere.exe")));
+
+        Assert.Equal(ExecutablePath("uninstalled.exe"), Assert.Single(_store.Load().Game.GameList).ExecutablePath);
+    }
 }

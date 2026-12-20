@@ -348,7 +348,7 @@ internal sealed partial class AppHost
     }
 
     internal bool ValidateGameList(IReadOnlyList<GameSetting> gameList, out string? failure,
-        bool requireExistingExecutables = false)
+        bool requireExistingExecutables = false, IReadOnlyDictionary<string, string?>? storedExecutables = null)
     {
         failure = null;
         var gameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -412,7 +412,9 @@ internal sealed partial class AppHost
                 return false;
             }
 
-            if (requireExistingExecutables && !File.Exists(normalizedPath))
+            // A stored entry whose game was uninstalled must not block saving the rest of the list.
+            if (requireExistingExecutables && !IsStoredExecutable(storedExecutables, game.Id, normalizedPath)
+                && !File.Exists(normalizedPath))
             {
                 failure = $"'{game.Id}' points to an executable that does not exist.";
                 return false;
@@ -426,6 +428,42 @@ internal sealed partial class AppHost
         }
 
         return true;
+    }
+
+    internal static Dictionary<string, string?> StoredExecutables(IEnumerable<GameSetting> gameList)
+    {
+        var stored = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var game in gameList)
+        {
+            if (string.IsNullOrWhiteSpace(game.Id))
+                continue;
+            stored.TryAdd(game.Id, NormalizedExecutablePath(game.ExecutablePath));
+        }
+
+        return stored;
+    }
+
+    private static bool IsStoredExecutable(IReadOnlyDictionary<string, string?>? stored, string gameId,
+        string normalizedPath) =>
+        stored is not null
+        && stored.TryGetValue(gameId, out var storedPath)
+        && storedPath is not null
+        && FilePaths.Comparer.Equals(storedPath, normalizedPath);
+
+    private static string? NormalizedExecutablePath(string? path)
+    {
+        path = path?.Trim();
+        if (string.IsNullOrWhiteSpace(path) || !FilePaths.IsFullyQualified(path))
+            return null;
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException
+            or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
     }
 
     private static void MergeInto(GameSetting target, GameSetting source)

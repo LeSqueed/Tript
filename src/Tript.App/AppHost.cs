@@ -633,9 +633,10 @@ internal sealed partial class AppHost : IDisposable
         {
             saved = _settingsStore.TryUpdate(candidate =>
             {
+                var storedExecutables = StoredExecutables(candidate.Game.GameList);
                 SettingsPatch.Apply(candidate, patch.Value);
                 if (!ValidateGameList(candidate.Game.GameList, out var validationError,
-                    requireExistingExecutables: SettingsPatch.UpdatesGameList(patch.Value)))
+                    requireExistingExecutables: SettingsPatch.UpdatesGameList(patch.Value), storedExecutables))
                     return validationError;
                 if (SettingsPatch.UpdatesAutomaticClipWindows(patch.Value)
                     && !ValidateAutomaticClipWindows(candidate, out var windowError))
